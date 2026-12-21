@@ -84,7 +84,7 @@
 <body class="min-h-screen flex flex-col pb-12">
 
     <!-- Header Section -->
-    <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+    <header id="globalAppHeader" class="bg-slate-900 text-white shadow-md sticky top-0 z-50 w-full">
         <div class="max-w-3xl mx-auto px-4 py-3.5">
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2 min-w-0">
@@ -113,6 +113,14 @@
         </nav>
         <section id="profileModule" data-module="profile" class="hidden bg-white rounded-2xl border border-indigo-200 shadow-sm p-4 space-y-3">
             <div><h2 class="text-base font-extrabold text-slate-900">প্রোফাইল</h2><p class="text-xs text-slate-500">নিজের পরিচিতি সংরক্ষণ করুন</p></div>
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+                <label for="profileWorkerSelect" class="block text-xs font-bold text-slate-700">যে শ্রমিকের প্রোফাইল ছবি যোগ করবেন</label>
+                <select id="profileWorkerSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-bold"><option value="">আগে শ্রমিক যোগ করুন</option></select>
+                <div class="flex items-center gap-3">
+                    <img id="workerPhotoPreview" alt="শ্রমিকের ছবি" class="h-16 w-16 rounded-full border border-slate-300 bg-white object-cover" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='22' r='12' fill='%2394a3b8'/%3E%3Cpath d='M8 60c1-15 10-22 24-22s23 7 24 22' fill='%2394a3b8'/%3E%3C/svg%3E">
+                    <div class="min-w-0 flex-1"><label for="workerPhotoInput" class="block text-xs font-bold text-slate-700">শ্রমিকের প্রোফাইল ছবি</label><input id="workerPhotoInput" type="file" accept="image/*" class="mt-1 block w-full text-xs text-slate-600"><p id="workerPhotoStatus" class="mt-1 text-[10px] text-slate-500">ছবি ৫০–৯৯ KB-এর মধ্যে কম্প্রেস করে সেভ হবে।</p></div>
+                </div>
+            </div>
             <div><label class="block text-xs font-bold mb-1" for="profileName">নাম</label><input id="profileName" class="w-full rounded-xl border border-slate-300 px-3 py-3 text-sm" placeholder="আপনার নাম"></div>
             <div><label class="block text-xs font-bold mb-1" for="profileMobile">মোবাইল নম্বর</label><input id="profileMobile" inputmode="tel" class="w-full rounded-xl border border-slate-300 px-3 py-3 text-sm" placeholder="01XXXXXXXXX"></div>
             <div><label class="block text-xs font-bold mb-1" for="profileAddress">ঠিকানা / কর্মস্থল</label><input id="profileAddress" class="w-full rounded-xl border border-slate-300 px-3 py-3 text-sm" placeholder="ঠিকানা লিখুন (ঐচ্ছিক)"></div>
@@ -341,10 +349,6 @@
                 <div>
                     <label for="workerSelect" class="block text-xs font-bold text-slate-600 mb-1">যে শ্রমিকের হিসাব করবেন</label>
                     <div class="flex gap-2"><select id="workerSelect" class="min-w-0 flex-1 rounded-xl border-2 border-slate-300 bg-white px-3 py-3 text-sm font-bold"><option value="">আগে শ্রমিক যোগ করুন</option></select><button id="deleteWorkerBtn" type="button" class="rounded-xl border border-red-200 px-3 text-xs font-bold text-red-600">শ্রমিক বাদ</button></div>
-                    <div class="mt-3 flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
-                        <img id="workerPhotoPreview" alt="শ্রমিকের ছবি" class="h-16 w-16 rounded-full border border-slate-300 bg-white object-cover" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='22' r='12' fill='%2394a3b8'/%3E%3Cpath d='M8 60c1-15 10-22 24-22s23 7 24 22' fill='%2394a3b8'/%3E%3C/svg%3E">
-                        <div class="min-w-0 flex-1"><label for="workerPhotoInput" class="block text-xs font-bold text-slate-700">শ্রমিকের প্রোফাইল ছবি</label><input id="workerPhotoInput" type="file" accept="image/*" class="mt-1 block w-full text-xs text-slate-600"><p id="workerPhotoStatus" class="mt-1 text-[10px] text-slate-500">ছবি ৫০–৯৯ KB-এর মধ্যে কম্প্রেস করে সেভ হবে।</p></div>
-                    </div>
                 </div>
                 <div class="rounded-xl border border-blue-200 bg-blue-50/50 p-3 space-y-3">
                     <h3 class="text-sm font-extrabold text-slate-800">নতুন কাজের এন্ট্রি</h3>
@@ -355,7 +359,6 @@
                         <div><label for="workStyle" class="block text-xs font-bold text-slate-600 mb-1">কাজের ধরন</label><select id="workStyle" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm"></select></div>
                         <div><label for="workQty" class="block text-xs font-bold text-slate-600 mb-1">পরিমাণ (হাজার)</label><input id="workQty" type="number" min="0.001" step="any" value="1" inputmode="decimal" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-bold"></div>
                         <div><label for="workExtraRate" class="block text-xs font-bold text-slate-600 mb-1">অতিরিক্ত রেট (টাকা)</label><input id="workExtraRate" type="number" min="0" step="any" value="0" inputmode="decimal" placeholder="অতিরিক্ত রেট" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm"></div>
-                        <div><label for="workExtraQty" class="block text-xs font-bold text-slate-600 mb-1">অতিরিক্ত রেটের সংখ্যা</label><input id="workExtraQty" type="number" min="0" step="any" value="0" inputmode="decimal" placeholder="সংখ্যা" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm"></div>
                         <div><label class="block text-xs font-bold text-slate-600 mb-1">বর্তমান রেট / হাজার</label><div id="workRate" class="rounded-xl border border-emerald-200 bg-white px-3 py-2.5 text-sm font-extrabold text-emerald-700">—</div></div>
                     </div>
                     <div class="flex items-center justify-between gap-2 rounded-xl bg-emerald-100 px-3 py-2"><span class="text-xs font-bold text-emerald-900">এই এন্ট্রির মজুরি</span><strong id="workWage" class="text-lg text-emerald-800">০ টাকা</strong></div>
@@ -1511,10 +1514,10 @@
             const cat=ENVELOPE_DATA[ci], row=cat.rows[ri];
             const rate=row?.rates?.[xi]?.[1];
             const qty=Number($('workQty').value);
-            const extraRate=Math.max(0,Number($('workExtraRate')?.value)||0), extraQty=Math.max(0,Number($('workExtraQty')?.value)||0);
+            const extraRate=Math.max(0,Number($('workExtraRate')?.value)||0);
             const baseWage=rate!==null && rate!==undefined && Number.isFinite(qty) && qty>0 ? rate*qty : 0;
-            const extraWage=extraRate*extraQty;
-            return {ci,ri,xi,cat,row,rate,qty,extraRate,extraQty,extraWage,wage:baseWage+extraWage};
+            const extraWage=extraRate*(Number.isFinite(qty)&&qty>0?qty:0);
+            return {ci,ri,xi,cat,row,rate,qty,extraRate,extraWage,wage:baseWage+extraWage};
         }
         function updateWorkWage() {
             const q=currentWorkQuote();
@@ -1527,6 +1530,8 @@
             const sel=$('workerSelect'), old=sel.value;
             sel.innerHTML=workerLedger.workers.length ? workerLedger.workers.map(w=>`<option value="${w.id}">${escapeHTML(w.name)}</option>`).join('') : '<option value="">আগে শ্রমিক যোগ করুন</option>';
             if(workerLedger.workers.some(w=>w.id===old)) sel.value=old;
+            $('profileWorkerSelect').innerHTML=workerLedger.workers.length?workerLedger.workers.map(w=>`<option value="${w.id}">${escapeHTML(w.name)}</option>`).join(''):'<option value="">আগে শ্রমিক যোগ করুন</option>';
+            $('profileWorkerSelect').value=sel.value;
             $('roleWorkerSelect').innerHTML=workerLedger.workers.length?workerLedger.workers.map(w=>`<option value="${w.id}">${escapeHTML(w.name)}</option>`).join(''):'<option value="">আগে শ্রমিক যোগ করুন</option>'; if(workerLedger.workers.some(w=>w.id===sel.value)) $('roleWorkerSelect').value=sel.value;
             $('deleteWorkerBtn').disabled=!sel.value;
             updateWorkWage(); renderWorkerReport();
@@ -1536,9 +1541,10 @@
         function workerPaymentsFor(id) { return workerLedger.payments.filter(x=>x.workerId===id).sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt-a.createdAt); }
         function renderWorkerReport() {
             const id=selectedWorkerId();
-            if(!id){ $('workerTotalQty').textContent='০ হাজার'; $('workerEntries').innerHTML='<p class="rounded-lg bg-slate-50 p-3 text-xs text-slate-500">শ্রমিক নির্বাচন করুন অথবা নতুন শ্রমিক যোগ করুন।</p>'; $('workerGross').textContent='০'; $('workerGrossBreakdown').textContent=''; $('workerPaid').textContent='০'; $('workerDue').textContent='০'; $('advanceEditor').classList.add('hidden'); $('workerWeek').textContent='শ্রমিক নির্বাচন করুন।'; return; }
+            if(!id){ $('profileWorkerSelect').value=''; $('workerPhotoPreview').src=$('workerPhotoPreview').dataset.placeholder||$('workerPhotoPreview').src; $('workerPhotoStatus').textContent='প্রোফাইল ছবি যোগ করতে আগে শ্রমিক নির্বাচন করুন।'; $('workerTotalQty').textContent='০ হাজার'; $('workerEntries').innerHTML='<p class="rounded-lg bg-slate-50 p-3 text-xs text-slate-500">শ্রমিক নির্বাচন করুন অথবা নতুন শ্রমিক যোগ করুন।</p>'; $('workerGross').textContent='০'; $('workerGrossBreakdown').textContent=''; $('workerPaid').textContent='০'; $('workerDue').textContent='০'; $('advanceEditor').classList.add('hidden'); $('workerWeek').textContent='শ্রমিক নির্বাচন করুন।'; return; }
             const entries=workerEntriesFor(id), payments=workerPaymentsFor(id);
             const activeWorker=workerLedger.workers.find(x=>x.id===id);
+            $('profileWorkerSelect').value=id;
             $('workerPhotoPreview').src=activeWorker?.photoData||$('workerPhotoPreview').dataset.placeholder||$('workerPhotoPreview').src;
             $('workerPhotoStatus').textContent=activeWorker?.photoData?'ছবি সেভ আছে (কম্প্রেস করা)':'ছবি ৫০–৯৯ KB-এর মধ্যে কম্প্রেস করে সেভ হবে।';
             const gross=sumEntryWages(entries), paid=payments.reduce((a,x)=>a+toNumber(x.amount),0), totalQty=entries.reduce((a,x)=>a+toNumber(x.qty),0);
@@ -1548,7 +1554,7 @@
             const ownerView = $('appRoleSelect')?.value === 'owner';
             const dayKey = date => `${id}|${date}`;
             const isDayLocked = date => (workerLedger.lockedDays || []).includes(dayKey(date));
-            const workCard = x => { const locked=isDayLocked(x.date); return `<div class="rounded-xl border border-slate-200 p-3"><div class="flex justify-between gap-2"><div class="min-w-0"><div class="text-xs font-extrabold text-slate-800">${escapeHTML(x.category)} • ${escapeHTML(x.size)}</div><div class="text-[11px] text-slate-500 mt-1">${escapeHTML(x.style)} | ${formatMoney(x.qty)} হাজার × ${formatMoney(x.rate)} টাকা${Number(x.extraRate||0)>0?` + অতিরিক্ত ${formatMoney(x.extraRate)} × ${formatMoney(x.extraQty||0)}`:''}${x.note?`<div class=\"mt-1 text-[11px] text-indigo-700\">বিবরণ: ${escapeHTML(x.note)}</div>`:''}</div></div><div class="text-right shrink-0"><div class="text-sm font-extrabold text-emerald-700">${formatMoney(entryWage(x))} ৳</div>${!locked?`<div class="mt-1 flex gap-2 justify-end"><button data-edit-entry="${x.id}" class="text-[10px] font-bold text-blue-700">এডিট</button><button data-delete-entry="${x.id}" class="text-[10px] font-bold text-red-600">বাদ</button></div>`:`<span class="text-[10px] font-bold text-emerald-700">🔒 লক করা</span>`}</div></div></div>`; };
+            const workCard = x => { const locked=isDayLocked(x.date); return `<div class="rounded-xl border border-slate-200 p-3"><div class="flex justify-between gap-2"><div class="min-w-0"><div class="text-xs font-extrabold text-slate-800">${escapeHTML(x.category)} • ${escapeHTML(x.size)}</div><div class="text-[11px] text-slate-500 mt-1">${escapeHTML(x.style)} | ${formatMoney(x.qty)} হাজার × ${formatMoney(x.rate)} টাকা${Number(x.extraRate||0)>0?` + অতিরিক্ত ${formatMoney(x.extraRate)} × ${formatMoney(x.qty)}`:''}${x.note?`<div class=\"mt-1 text-[11px] text-indigo-700\">বিবরণ: ${escapeHTML(x.note)}</div>`:''}</div></div><div class="text-right shrink-0"><div class="text-sm font-extrabold text-emerald-700">${formatMoney(entryWage(x))} ৳</div>${!locked?`<div class="mt-1 flex gap-2 justify-end"><button data-edit-entry="${x.id}" class="text-[10px] font-bold text-blue-700">এডিট</button><button data-delete-entry="${x.id}" class="text-[10px] font-bold text-red-600">বাদ</button></div>`:`<span class="text-[10px] font-bold text-emerald-700">🔒 লক করা</span>`}</div></div></div>`; };
             $('workerEntries').innerHTML=entries.length ? dateGroups.map(date=>{const dayItems=entries.filter(x=>String(x.date)===String(date)),dayTotal=sumEntryWages(dayItems),dayQty=dayItems.reduce((a,x)=>a+toNumber(x.qty),0),locked=isDayLocked(date);return `<section class="rounded-xl border border-sky-200 overflow-hidden mb-2"><header class="bg-sky-50 px-3 py-2 flex items-center justify-between gap-2"><div><b class="text-xs text-slate-800">${escapeHTML(date)}</b><div class="text-[10px] text-slate-500">${toBn(dayItems.length)}টি কাজ · ${formatMoney(dayQty)} হাজার · ${locked?'🔒 অনুমোদিত':'এখনো খোলা'}</div></div><div class="text-right"><b class="text-sm text-emerald-700 block">${formatMoney(dayTotal)} টাকা</b>${ownerView?`<button type="button" data-toggle-day-lock="${date}" class="mt-1 text-[10px] font-bold ${locked?'text-amber-700':'text-blue-700'}">${locked?'আনলক করুন':'✓ দিন অনুমোদন / লক'}</button>`:''}</div></header><div class="p-2 space-y-2">${dayItems.map(workCard).join('')}</div></section>`}).join('') : '<p class="rounded-lg bg-slate-50 p-3 text-xs text-slate-500">এখনো কোনো কাজের এন্ট্রি নেই।</p>';
             const paymentHTML=payments.map(x=>`<div class="flex justify-between gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs"><span>${escapeHTML(x.date)} — ${x.type==='advance'?'অগ্রিম':'পরিশোধ'}${x.note?' ('+escapeHTML(x.note)+')':''}</span><strong>${formatMoney(x.amount)} টাকা</strong></div>`).join('');
             if(paymentHTML) $('workerEntries').insertAdjacentHTML('beforeend',`<div class="pt-2"><div class="text-xs font-bold text-slate-600 mb-1">টাকা লেনদেন</div>${paymentHTML}</div>`);
@@ -1612,13 +1618,13 @@
         $('workerNameInput').addEventListener('keydown',e=>{if(e.key==='Enter') $('addWorkerBtn').click();});
         $('workerSelect').addEventListener('change',()=>{renderWorkerSelect(); renderWorkerReport();});
         $('deleteWorkerBtn').addEventListener('click',()=>{const w=selectedWorker(); if(!w)return; showAppConfirm(`${w.name}-এর সব কাজ ও টাকা লেনদেনের হিসাব মুছে যাবে। নিশ্চিত?`,()=>{workerLedger.workers=workerLedger.workers.filter(x=>x.id!==w.id);workerLedger.entries=workerLedger.entries.filter(x=>x.workerId!==w.id);workerLedger.payments=workerLedger.payments.filter(x=>x.workerId!==w.id);saveLedger();renderWorkerSelect();renderOwnerDashboard();showToast('শ্রমিকের হিসাব মুছে গেছে');},'শ্রমিক বাদ দিন');});
-        $('workCategory').addEventListener('change',populateWorkChoices); $('workSize').addEventListener('change',populateWorkStyles); $('workStyle').addEventListener('change',updateWorkWage); $('workQty').addEventListener('input',updateWorkWage); $('workExtraRate').addEventListener('input',updateWorkWage); $('workExtraQty').addEventListener('input',updateWorkWage); $('workerSelect').addEventListener('change',updateWorkWage);
-        $('saveWorkBtn').addEventListener('click',()=>{const w=selectedWorker(),q=currentWorkQuote(); if(!w||!q.rate||q.qty<=0){showToast('শ্রমিক, সঠিক পরিমাণ ও রেট নির্বাচন করুন');return;} const date=$('workDate').value||todayISO(); if((workerLedger.lockedDays||[]).includes(`${w.id}|${date}`)){showToast('এই দিনের হিসাব মহাজন লক করেছেন; নতুন কাজ যোগ করা যাবে না');return;} const category=q.cat.name, size=q.row.size, style=q.cat.columns[q.xi]; const existing=workerLedger.entries.find(x=>x.workerId===w.id&&x.date===date&&x.category===category&&x.size===size&&x.style===style&&Number(x.rate)===Number(q.rate)&&Number(x.extraRate||0)===q.extraRate&&Number(x.extraQty||0)===q.extraQty); if(existing){existing.qty=toNumber(existing.qty)+q.qty;existing.wage=toNumber(existing.wage)+q.wage;existing.createdAt=Date.now();}else{workerLedger.entries.push({id:'e'+Date.now()+Math.random().toString(16).slice(2,6),workerId:w.id,date,category,size,style,qty:q.qty,rate:q.rate,extraRate:q.extraRate,extraQty:q.extraQty,wage:q.wage,note:'',createdAt:Date.now()});} $('workExtraRate').value='0';$('workExtraQty').value='0';saveLedger();renderWorkerReport();renderOwnerDashboard();showToast(existing?'একই দিনের একই মালের পরিমাণ ও মজুরি যোগ হয়েছে':'কাজের হিসাব যোগ হয়েছে');});
+        $('workCategory').addEventListener('change',populateWorkChoices); $('workSize').addEventListener('change',populateWorkStyles); $('workStyle').addEventListener('change',updateWorkWage); $('workQty').addEventListener('input',updateWorkWage); $('workExtraRate').addEventListener('input',updateWorkWage); $('workerSelect').addEventListener('change',updateWorkWage);
+        $('saveWorkBtn').addEventListener('click',()=>{const w=selectedWorker(),q=currentWorkQuote(); if(!w||!q.rate||q.qty<=0){showToast('শ্রমিক, সঠিক পরিমাণ ও রেট নির্বাচন করুন');return;} const date=$('workDate').value||todayISO(); if((workerLedger.lockedDays||[]).includes(`${w.id}|${date}`)){showToast('এই দিনের হিসাব মহাজন লক করেছেন; নতুন কাজ যোগ করা যাবে না');return;} const category=q.cat.name, size=q.row.size, style=q.cat.columns[q.xi]; const existing=workerLedger.entries.find(x=>x.workerId===w.id&&x.date===date&&x.category===category&&x.size===size&&x.style===style&&Number(x.rate)===Number(q.rate)&&Number(x.extraRate||0)===q.extraRate); if(existing){existing.qty=toNumber(existing.qty)+q.qty;existing.wage=toNumber(existing.wage)+q.wage;existing.createdAt=Date.now();}else{workerLedger.entries.push({id:'e'+Date.now()+Math.random().toString(16).slice(2,6),workerId:w.id,date,category,size,style,qty:q.qty,rate:q.rate,extraRate:q.extraRate,wage:q.wage,note:'',createdAt:Date.now()});} $('workExtraRate').value='0';saveLedger();renderWorkerReport();renderOwnerDashboard();showToast(existing?'একই দিনের একই মালের পরিমাণ ও মজুরি যোগ হয়েছে':'কাজের হিসাব যোগ হয়েছে');});
         $('workerEntries').addEventListener('click',e=>{const b=e.target.closest('[data-delete-entry]');if(!b)return;const id=b.dataset.deleteEntry;const item=workerLedger.entries.find(x=>x.id===id);if(item&&(workerLedger.lockedDays||[]).includes(`${item.workerId}|${item.date}`)){showToast('এই দিনের হিসাব লক করা; মুছতে পারবেন না');return;}showAppConfirm('এই কাজের এন্ট্রিটি মুছে ফেলবেন?',()=>{workerLedger.entries=workerLedger.entries.filter(x=>x.id!==id);saveLedger();renderWorkerReport();showToast('এন্ট্রি মুছে গেছে');},'এন্ট্রি মুছুন');});
         $('workerEntries').addEventListener('click',e=>{const b=e.target.closest('[data-toggle-day-lock]');if(!b)return;if($('appRoleSelect').value!=='owner'){showToast('শুধু মালিক দিন অনুমোদন করতে পারবেন');return;}const date=b.dataset.toggleDayLock,id=selectedWorkerId(),key=`${id}|${date}`;workerLedger.lockedDays=workerLedger.lockedDays||[];const locked=workerLedger.lockedDays.includes(key);showAppConfirm(locked?'এই দিনের হিসাব আবার খুলবেন?':'এই দিনের হিসাব অনুমোদন করে লক করবেন? লক হলে শ্রমিক এডিট বা মুছতে পারবে না।',()=>{if(locked)workerLedger.lockedDays=workerLedger.lockedDays.filter(x=>x!==key);else workerLedger.lockedDays.push(key);saveLedger();renderWorkerReport();renderOwnerDashboard();showToast(locked?'দিনের হিসাব আনলক হয়েছে':'দিনের হিসাব অনুমোদিত ও লক হয়েছে');},locked?'দিন আনলক':'দিন অনুমোদন করুন');});
         $('savePaymentBtn').addEventListener('click',()=>{const w=selectedWorker(),amount=Number($('paymentAmount').value);if(!w||!Number.isFinite(amount)||amount<=0){showToast('শ্রমিক ও টাকার পরিমাণ দিন');return;}workerLedger.payments.push({id:'p'+Date.now(),workerId:w.id,date:$('paymentDate').value||todayISO(),amount,type:$('paymentType').value,note:$('paymentNote').value.trim(),createdAt:Date.now()});$('paymentAmount').value='';$('paymentNote').value='';saveLedger();renderWorkerReport();renderOwnerDashboard();showToast('টাকার হিসাব যোগ হয়েছে');});
         $('weekDate').addEventListener('change',renderWorkerReport);
-        $('exportWorkerBtn').addEventListener('click',()=>{const w=selectedWorker();if(!w){showToast('আগে শ্রমিক নির্বাচন করুন');return;}const rows=[['তারিখ','মালের ধরন','সাইজ','কাজের ধরন','পরিমাণ (হাজার)','রেট','অতিরিক্ত রেট','অতিরিক্ত সংখ্যা','মজুরি','বিবরণ'],...workerEntriesFor(w.id).map(x=>[x.date,x.category,x.size,x.style,x.qty,x.rate,x.extraRate||0,x.extraQty||0,x.wage,x.note||'']),[],['তারিখ','লেনদেন','টাকা','বিবরণ'],...workerPaymentsFor(w.id).map(x=>[x.date,x.type==='advance'?'অগ্রিম':'পরিশোধ',x.amount,x.note])];const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`${w.name}_শ্রমিকের_হিসাব.csv`;a.click();URL.revokeObjectURL(url);});
+        $('exportWorkerBtn').addEventListener('click',()=>{const w=selectedWorker();if(!w){showToast('আগে শ্রমিক নির্বাচন করুন');return;}const rows=[['তারিখ','মালের ধরন','সাইজ','কাজের ধরন','পরিমাণ (হাজার)','রেট','অতিরিক্ত রেট','মজুরি','বিবরণ'],...workerEntriesFor(w.id).map(x=>[x.date,x.category,x.size,x.style,x.qty,x.rate,x.extraRate||0,x.wage,x.note||'']),[],['তারিখ','লেনদেন','টাকা','বিবরণ'],...workerPaymentsFor(w.id).map(x=>[x.date,x.type==='advance'?'অগ্রিম':'পরিশোধ',x.amount,x.note])];const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`${w.name}_শ্রমিকের_হিসাব.csv`;a.click();URL.revokeObjectURL(url);});
         $('workDate').value=todayISO(); $('paymentDate').value=todayISO(); $('weekDate').value=todayISO(); populateWorkCategories(); renderWorkerSelect(); applyRoleView();
 
         // Bootstrap App
@@ -1644,6 +1650,7 @@
             $('weeklyWorkerSelect').value = $('workerSelect').value;
         }
         $('weeklyWorkerSelect').addEventListener('change',()=>{$('workerSelect').value=$('weeklyWorkerSelect').value;renderWorkerReport();});
+        $('profileWorkerSelect').addEventListener('change',()=>{$('workerSelect').value=$('profileWorkerSelect').value;renderWorkerReport();});
         const profileKey='envelopeWorkerProfile_v1';
         try {
             const profile=JSON.parse(localStorage.getItem(profileKey)||'{}');
@@ -1693,10 +1700,8 @@
             if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){showToast('তারিখ YYYY-MM-DD ফরম্যাটে দিন');return;}
             const extraRateText=await appInput('অতিরিক্ত রেট (টাকা):',String(item.extraRate||0),'অতিরিক্ত রেট এডিট');
             if(extraRateText===null)return;
-            const extraQtyText=await appInput('অতিরিক্ত রেটের সংখ্যা:',String(item.extraQty||0),'অতিরিক্ত সংখ্যা এডিট');
-            if(extraQtyText===null)return;
-            const extraRate=Math.max(0,Number(extraRateText)||0),extraQty=Math.max(0,Number(extraQtyText)||0);
-            item.qty=parsed;item.date=date;item.extraRate=extraRate;item.extraQty=extraQty;item.wage=Number(item.rate)*parsed+extraRate*extraQty;
+            const extraRate=Math.max(0,Number(extraRateText)||0);
+            item.qty=parsed;item.date=date;item.extraRate=extraRate;delete item.extraQty;item.wage=(Number(item.rate)+extraRate)*parsed;
             item.createdAt=Date.now();saveLedger();renderWorkerReport();renderOwnerDashboard();showToast('কাজের এন্ট্রি আপডেট হয়েছে');
         });
         // Keep the weekly worker selector in sync whenever the main worker list changes.
