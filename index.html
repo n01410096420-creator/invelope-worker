@@ -97,7 +97,7 @@
 
 </head>
 <body class="min-h-screen flex flex-col pb-12">
-<section id="authGate" aria-label="Google লগইন">
+<section id="authGate" aria-label="Google লগইন" hidden>
   <div class="auth-card">
     <h1>ইনভেলাপস শ্রমিক লেজার</h1>
     <p>আপনার অনুমোদিত Google অ্যাকাউন্ট দিয়ে প্রবেশ করুন। একবার লগইন করলে এই ব্রাউজারে সেশন চালু থাকবে; প্রতিবার অ্যাপ খুললে নতুন করে লগইন করতে হবে না।</p>
@@ -1847,14 +1847,28 @@
 
   try {
     await setPersistence(auth, browserLocalPersistence);
-    await getRedirectResult(auth);
+
+    // Observe Firebase's restored LOCAL session first. The login gate starts hidden,
+    // so it is only shown after Firebase confirms that the user is signed out.
     onAuthStateChanged(auth, user => {
-      if (user) showSignedIn(user);
-      else { showSignedOut(); showMessage('আপনার Google অ্যাকাউন্ট দিয়ে লগইন করুন।'); button.disabled = false; }
+      if (user) {
+        showSignedIn(user);
+      } else {
+        showSignedOut();
+        showMessage('আপনার Google অ্যাকাউন্ট দিয়ে লগইন করুন।');
+        button.disabled = false;
+      }
     }, error => {
       console.error('Auth state error:', error);
       showSignedOut();
       showMessage('Firebase লগইন সংযোগে সমস্যা: ' + (error.message || error), true);
+      button.disabled = false;
+    });
+
+    // Complete any pending redirect sign-in without delaying session restoration UI.
+    getRedirectResult(auth).catch(error => {
+      console.error('Google redirect result error:', error);
+      showMessage(error.message || 'Google লগইন সম্পন্ন হয়নি।', true);
       button.disabled = false;
     });
   } catch (error) {
