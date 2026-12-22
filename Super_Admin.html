@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#991b1b">
+<title>ইনভেলাপস শ্রমিক লেজার — সুপার অ্যাডমিন</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+:root{font-family:system-ui,-apple-system,"Noto Sans Bengali",sans-serif}
+body{background:#f3f4f6}
+button,input{font:inherit}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:18px;box-shadow:0 5px 18px #1118270b}
+.btn{border-radius:11px;padding:10px 14px;font-weight:700}
+.btn-red{background:#991b1b;color:white}.btn-green{background:#047857;color:white}
+.btn-gray{background:#e5e7eb;color:#111827}
+.field{width:100%;border:1px solid #d1d5db;border-radius:11px;padding:11px 12px;background:#fff;outline:none}
+.field:focus{border-color:#991b1b;box-shadow:0 0 0 3px #991b1b18}
+table{width:100%;border-collapse:collapse}th,td{padding:11px 9px;border-bottom:1px solid #e5e7eb;text-align:left;font-size:13px}th{background:#f9fafb;color:#4b5563;font-weight:700;white-space:nowrap}
+.pill{font-size:11px;border-radius:999px;padding:4px 9px;font-weight:700}
+</style>
+</head>
+<body class="text-slate-900">
+<header class="bg-gradient-to-r from-black via-red-950 to-red-700 text-white shadow-lg">
+ <div class="max-w-5xl mx-auto px-4 py-4 flex items-center gap-3">
+  <img src="app-logo.png" alt="অ্যাপ লোগো" class="w-12 h-12 rounded-xl object-contain bg-white p-1" onerror="this.style.display='none'">
+  <div class="min-w-0 flex-1"><div class="text-xs text-red-100">ইনভেলাপস শ্রমিক লেজার</div><h1 class="text-xl font-extrabold">সুপার অ্যাডমিন প্যানেল</h1></div>
+  <span class="pill bg-white/15 text-white">শুধু আইডি ব্যবস্থাপনা</span>
+ </div>
+</header>
+<main class="max-w-5xl mx-auto p-4 space-y-4">
+ <section class="card p-4">
+  <div class="flex items-center justify-between gap-3 mb-3"><div><h2 class="font-extrabold text-lg">নতুন শ্রমিকের রেফারেন্স আইডি তৈরি</h2><p class="text-xs text-slate-500 mt-1">শ্রমিকের নাম লিখুন—আইডি নিজে থেকেই তৈরি হবে।</p></div><div class="text-2xl">🪪</div></div>
+  <form id="createForm" class="grid sm:grid-cols-2 gap-3">
+   <label class="text-sm font-semibold">শ্রমিকের নাম<input id="workerName" class="field mt-1" maxlength="80" required placeholder="যেমন: আব্দুল করিম"></label>
+   <label class="text-sm font-semibold">মোবাইল নম্বর (ঐচ্ছিক)<input id="workerPhone" class="field mt-1" maxlength="20" inputmode="tel" placeholder="01XXXXXXXXX"></label>
+   <div class="sm:col-span-2 flex flex-wrap gap-2"><button class="btn btn-red" type="submit">+ রেফার আইডি তৈরি করুন</button><button class="btn btn-gray" type="reset">ফর্ম পরিষ্কার</button></div>
+  </form>
+  <div id="createdPanel" class="hidden mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+   <div class="text-xs font-bold text-emerald-800">নতুন শ্রমিকের রেফারেন্স আইডি</div>
+   <div class="flex flex-wrap items-center gap-3 mt-1"><strong id="createdCode" class="text-2xl tracking-widest text-emerald-950"></strong><button id="copyCreated" class="btn btn-green" type="button">আইডি কপি</button></div>
+   <p class="text-xs text-emerald-800 mt-2">এই আইডিটি শ্রমিকের জন্য নির্ধারিত। পরে শ্রমিকের লগইন ফাইলে এই আইডি ব্যবহার করা হবে।</p>
+  </div>
+ </section>
+ <section class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+  <div class="card p-4"><div class="text-xs text-slate-500">মোট শ্রমিক</div><div id="totalCount" class="text-2xl font-extrabold mt-1">০</div></div>
+  <div class="card p-4"><div class="text-xs text-slate-500">সক্রিয় আইডি</div><div id="activeCount" class="text-2xl font-extrabold mt-1 text-emerald-700">০</div></div>
+  <div class="card p-4 col-span-2 sm:col-span-1"><div class="text-xs text-slate-500">বন্ধ আইডি</div><div id="inactiveCount" class="text-2xl font-extrabold mt-1 text-red-700">০</div></div>
+ </section>
+ <section class="card p-4">
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+   <div><h2 class="font-extrabold text-lg">শ্রমিক রেফারেন্স তালিকা</h2><p class="text-xs text-slate-500">আইডি খুঁজুন, কপি করুন, নাম সংশোধন বা নিষ্ক্রিয় করুন।</p></div>
+   <div class="flex flex-wrap gap-2"><button id="exportCsv" class="btn btn-gray" type="button">CSV ডাউনলোড</button><button id="backupJson" class="btn btn-gray" type="button">ব্যাকআপ</button><label class="btn btn-gray cursor-pointer">ব্যাকআপ ফেরত<input id="restoreJson" type="file" accept="application/json" class="hidden"></label></div>
+  </div>
+  <input id="search" class="field mb-3" placeholder="নাম / রেফার আইডি / মোবাইল দিয়ে খুঁজুন">
+  <div class="overflow-x-auto"><table><thead><tr><th>রেফার আইডি</th><th>শ্রমিকের নাম</th><th>মোবাইল</th><th>অবস্থা</th><th>কাজ</th></tr></thead><tbody id="workerRows"><tr><td colspan="5" class="text-center text-slate-500 py-8">এখনো কোনো শ্রমিক যোগ করা হয়নি</td></tr></tbody></table></div>
+ </section>
+ <section class="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+  <strong>গুরুত্বপূর্ণ—এই সংস্করণের সীমা</strong>
+  <p class="mt-1 text-xs leading-5">এই প্রথম ধাপের সুপার অ্যাডমিন ফাইলটি রেফারেন্স আইডি তৈরি ও তালিকা পরিচালনা করে এবং এই ব্রাউজারের Local Storage-এ সংরক্ষণ করে। এটি এখনো Firebase Authentication/Firestore-এ সিঙ্ক করে না; তাই অন্য ডিভাইসে তালিকা নিজে থেকে যাবে না এবং এই পেজ একা অনলাইন নিরাপত্তা নিশ্চিত করে না। আইডিগুলো নিরাপদে রাখতে নিয়মিত JSON ব্যাকআপ নিন। পরের ধাপে Firebase-এ অ্যাডমিন যাচাই ও শ্রমিক UID সংযোগ বসাতে হবে।</p>
+ </section>
+ <footer class="text-center text-xs text-slate-500 py-2">ইনভেলাপস শ্রমিক লেজার · Super Admin · Phase 1</footer>
+</main>
+<div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 hidden rounded-xl bg-slate-900 text-white text-sm px-4 py-3 shadow-xl"></div>
+<script>
+(()=>{
+'use strict';
+const KEY='invelopeWorkerSuperAdminRefs_v1';
+const $=id=>document.getElementById(id);
+let records=[];
+function load(){try{const v=JSON.parse(localStorage.getItem(KEY)||'[]');records=Array.isArray(v)?v:[]}catch(e){records=[]}}
+function save(){localStorage.setItem(KEY,JSON.stringify(records));}
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.add('hidden'),2400)}
+function bn(n){return Number(n||0).toLocaleString('bn-BD')}
+function newCode(){
+ const used=new Set(records.map(x=>String(x.code).toUpperCase()));
+ for(let i=0;i<2000;i++){
+  const a=new Uint32Array(1);
+  if(!crypto||!crypto.getRandomValues) throw new Error('নিরাপদ র‍্যান্ডম জেনারেটর পাওয়া যায়নি');
+  crypto.getRandomValues(a);
+  const code='IW-'+String(100000+(a[0]%900000));
+  if(!used.has(code))return code;
+ }
+ throw new Error('নতুন আইডি তৈরি করা যাচ্ছে না');
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(){
+ const q=$('search').value.trim().toLowerCase();
+ const list=records.filter(x=>[x.code,x.name,x.phone].some(v=>String(v||'').toLowerCase().includes(q))).sort((a,b)=>b.createdAt-a.createdAt);
+ $('totalCount').textContent=bn(records.length);
+ $('activeCount').textContent=bn(records.filter(x=>x.active).length);
+ $('inactiveCount').textContent=bn(records.filter(x=>!x.active).length);
+ $('workerRows').innerHTML=list.length?list.map(x=>`<tr>
+ <td class="font-extrabold tracking-wide whitespace-nowrap">${esc(x.code)}</td><td class="font-semibold">${esc(x.name)}</td><td>${esc(x.phone||'—')}</td>
+ <td><span class="pill ${x.active?'bg-emerald-100 text-emerald-800':'bg-red-100 text-red-800'}">${x.active?'সক্রিয়':'নিষ্ক্রিয়'}</span></td>
+ <td><div class="flex flex-wrap gap-1"><button class="btn btn-gray !px-2 !py-1 text-xs" data-act="copy" data-id="${esc(x.code)}">কপি</button><button class="btn btn-gray !px-2 !py-1 text-xs" data-act="edit" data-id="${esc(x.code)}">এডিট</button><button class="btn ${x.active?'btn-red':'btn-green'} !px-2 !py-1 text-xs" data-act="toggle" data-id="${esc(x.code)}">${x.active?'বন্ধ':'চালু'}</button></div></td></tr>`).join(''):'<tr><td colspan="5" class="text-center text-slate-500 py-8">কোনো ফলাফল পাওয়া যায়নি</td></tr>';
+}
+async function copy(text){try{await navigator.clipboard.writeText(text);toast('আইডি কপি হয়েছে')}catch(e){const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();toast('আইডি কপি হয়েছে')}}
+$('createForm').addEventListener('submit',e=>{
+ e.preventDefault();const name=$('workerName').value.trim(),phone=$('workerPhone').value.trim();if(!name)return;
+ try{const code=newCode();records.push({code,name,phone,active:true,createdAt:Date.now(),updatedAt:Date.now()});save();$('createdCode').textContent=code;$('createdPanel').classList.remove('hidden');$('createForm').reset();render();toast('নতুন শ্রমিকের রেফার আইডি তৈরি হয়েছে')}catch(err){toast(err.message||'আইডি তৈরি করা যায়নি')}
+});
+$('copyCreated').addEventListener('click',()=>copy($('createdCode').textContent));
+$('search').addEventListener('input',render);
+$('workerRows').addEventListener('click',e=>{
+ const b=e.target.closest('button[data-act]');if(!b)return;const x=records.find(v=>v.code===b.dataset.id);if(!x)return;
+ if(b.dataset.act==='copy')copy(x.code);
+ if(b.dataset.act==='edit'){const name=prompt('শ্রমিকের নতুন নাম লিখুন',x.name);if(name===null)return;if(!name.trim()){toast('নাম খালি রাখা যাবে না');return}const phone=prompt('মোবাইল নম্বর (না থাকলে ফাঁকা রাখুন)',x.phone||'');if(phone===null)return;x.name=name.trim();x.phone=phone.trim();x.updatedAt=Date.now();save();render();toast('তথ্য সংশোধন হয়েছে')}
+ if(b.dataset.act==='toggle'){const msg=x.active?'এই আইডি নিষ্ক্রিয় করবেন?':'এই আইডি আবার চালু করবেন?';if(!confirm(msg))return;x.active=!x.active;x.updatedAt=Date.now();save();render();toast(x.active?'আইডি চালু হয়েছে':'আইডি নিষ্ক্রিয় হয়েছে')}
+});
+function download(name,blob){const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+$('exportCsv').addEventListener('click',()=>{
+ const rows=[['Reference ID','Worker Name','Mobile','Status','Created At'],...records.map(x=>[x.code,x.name,x.phone,x.active?'Active':'Inactive',new Date(x.createdAt).toISOString()])];
+ const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+ download('worker-reference-list.csv',new Blob([csv],{type:'text/csv;charset=utf-8'}));
+});
+$('backupJson').addEventListener('click',()=>download('worker-reference-backup.json',new Blob([JSON.stringify({version:1,records},null,2)],{type:'application/json'})));
+$('restoreJson').addEventListener('change',async e=>{
+ const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text()),incoming=Array.isArray(data)?data:data.records;if(!Array.isArray(incoming))throw new Error('ভুল ব্যাকআপ ফাইল');const map=new Map(records.map(x=>[x.code,x]));incoming.forEach(x=>{if(!x.code||!x.name)throw new Error('ব্যাকআপে ভুল তথ্য আছে');if(!map.has(x.code))map.set(x.code,{...x,active:x.active!==false})});records=[...map.values()];save();render();toast('ব্যাকআপের আইডি যুক্ত হয়েছে')}catch(err){toast(err.message||'ব্যাকআপ পড়া যায়নি')}finally{e.target.value=''}
+});
+load();render();
+})();
+</script>
+</body></html>
