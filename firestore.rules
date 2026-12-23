@@ -1,49 +1,231 @@
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null; }
-    function isSuperAdmin() {
-      return signedIn() && request.auth.uid == 'nFxtjaUuslZazs7S67GRBSARiN83';
-    }
-    function myUser() { return get(/databases/$(database)/documents/users/$(request.auth.uid)); }
-    function isActiveWorker() {
-      return signedIn() && myUser().data.role == 'worker' && myUser().data.status == 'active';
+
+    // Fixed Super Admin identity. Never grant admin based on email or UI role.
+    function signedIn() {
+      return request.auth != null;
     }
 
+    function adminUid() {
+      return 'nFxtjaUuslZazs7S67GRBSARiN83';
+    }
+
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function workerPath(uid) {
+      return /databases/$(database)/documents/workers/$(uid);
+    }
+
+    function referencePath(refId) {
+      return /databases/$(database)/documents/references/$(refId);
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && request.auth.uid == adminUid()
+        && exists(userPath(adminUid()))
+        && get(userPath(adminUid())).data.role == 'superAdmin'
+        && get(userPath(adminUid())).data.status == 'active';
+    }
+
+    function isActiveUser() {
+      return signedIn()
+        && exists(userPath(request.auth.uid))
+        && get(userPath(request.auth.uid)).data.status == 'active';
+    }
+
+    function isWorker() {
+      return isActiveUser()
+        && get(userPath(request.auth.uid)).data.role == 'worker'
+        && exists(workerPath(request.auth.uid))
+        && get(workerPath(request.auth.uid)).data.status == 'active'
+        && get(workerPath(request.auth.uid)).data.uid == request.auth.uid
+        && get(workerPath(request.auth.uid)).data.refCode
+             == get(userPath(request.auth.uid)).data.refCode;
+    }
+
+    // Registration must atomically create users/{uid}, workers/{uid},
+    // and bind references/{refId}. All three after-states are checked.
+    function validWorkerClaim(refId) {
+      return signedIn()
+        && existsAfter(referencePath(refId))
+        && getAfter(referencePath(refId)).data.status == 'active'
+        && getAfter(referencePath(refId)).data.boundUid == request.auth.uid
+        && getAfter(referencePath(refId)).data.boundEmail == request.auth.token.email
+        && existsAfter(userPath(request.auth.uid))
+        && getAfter(userPath(request.auth.uid)).data.uid == request.auth.uid
+        && getAfter(userPath(request.auth.uid)).data.email == request.auth.token.email
+        && getAfter(userPath(request.auth.uid)).data.role == 'worker'
+        && getAfter(userPath(request.auth.uid)).data.status == 'active'
+        && getAfter(userPath(request.auth.uid)).data.refCode == refId
+        && existsAfter(workerPath(request.auth.uid))
+        && getAfter(workerPath(request.auth.uid)).data.uid == request.auth.uid
+        && getAfter(workerPath(request.auth.uid)).data.email == request.auth.token.email
+        && getAfter(workerPath(request.auth.uid)).data.refCode == refId
+        && getAfter(workerPath(request.auth.uid)).data.status == 'active';
+    }
+
+    // A lock document uses ID: {workerUid}_{YYYY-MM-DD}.
+    // A missing lock means open; locked == true prevents worker changes.
+    function dayIsOpen(workerUid, workDate) {
+      let lockId = workerUid + '_' + workDate;
+      return !exists(/databases/$(database)/documents/dayLocks/$(lockId))
+        || get(/databases/$(database)/documents/dayLocks/$(lockId)).data.locked != true;
+    }
+
+    // USER ACCOUNTS
     match /users/{uid} {
-      allow get: if isSuperAdmin() || (signedIn() && request.auth.uid == uid);
-      allow list: if isSuperAdmin();
-      allow create: if signedIn() && request.auth.uid == uid
+      allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+
+      // Bootstrap is restricted to the one fixed UID.
+      allow create: if signedIn()
+        && request.auth.uid == adminUid()
+        && uid == adminUid()
+        && request.resource.data.role == 'superAdmin'
+        && request.resource.data.status == 'active'
+        && request.resource.data.email == request.auth.token.email;
+
+      // Worker user profile is created only as part of the 3-document claim.
+      allow create: if signedIn()
+        && uid == request.auth.uid
         && request.resource.data.uid == uid
+        && request.resource.data.email == request.auth.token.email
         && request.resource.data.role == 'worker'
         && request.resource.data.status == 'active'
         && request.resource.data.refCode is string
-        && exists(/databases/$(database)/documents/references/$(request.resource.data.refCode))
-        && getAfter(/databases/$(database)/documents/references/$(request.resource.data.refCode)).data.boundUid == uid;
-      allow update, delete: if isSuperAdmin();
+        && validWorkerClaim(request.resource.data.refCode);
+
+      // Worker cannot change role, status, refCode, or account identity.
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
     }
 
-    match /references/{code} {
-      allow get: if isSuperAdmin() || (signedIn() && resource.data.status == 'active' && resource.data.boundUid == null);
-      allow list: if isSuperAdmin();
-      allow create, delete: if isSuperAdmin();
-      allow update: if isSuperAdmin() || (
-        signedIn()
-        && resource.data.code == code
-        && resource.data.status == 'active'
-        && resource.data.boundUid == null
-        && request.resource.data.boundUid == request.auth.uid
-        && request.resource.data.boundEmail == request.auth.token.email
-        && request.resource.data.status == resource.data.status
-        && request.resource.data.name == resource.data.name
-        && request.resource.data.phone == resource.data.phone
-        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.refCode == code
-        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'worker'
-      );
+    // WORKER PROFILES
+    match /workers/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if signedIn()
+        && uid == request.auth.uid
+        && request.resource.data.uid == uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.refCode is string
+        && request.resource.data.status == 'active'
+        && validWorkerClaim(request.resource.data.refCode);
+
+      // Worker profile fields are admin-managed in this version.
+      allow update, delete: if isAdmin();
     }
 
-    // Ledger collections stay closed until the app's legacy Local Storage data
-    // model is migrated to per-UID Firestore documents and Emulator-tested.
-    match /{document=**} { allow read, write: if false; }
+    // REFERENCE ID MANAGEMENT
+    match /references/{refId} {
+      allow get: if isAdmin()
+        || (signedIn() && (
+          (resource.data.status == 'active' && resource.data.boundUid == null)
+          || resource.data.boundUid == request.auth.uid
+        ));
+      allow list: if isAdmin();
+
+      allow create: if isAdmin()
+        && request.resource.data.code == refId
+        && request.resource.data.status == 'active'
+        && request.resource.data.boundUid == null
+        && request.resource.data.boundEmail == null
+        && request.resource.data.boundAt == null;
+
+      // Admin may manage metadata/status. A worker may only bind an unused ID.
+      allow update: if isAdmin()
+        || (signedIn()
+          && resource.data.status == 'active'
+          && resource.data.boundUid == null
+          && request.resource.data.status == resource.data.status
+          && request.resource.data.code == resource.data.code
+          && request.resource.data.name == resource.data.name
+          && request.resource.data.phone == resource.data.phone
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['boundUid', 'boundEmail', 'boundAt', 'updatedAt'])
+          && request.resource.data.boundUid == request.auth.uid
+          && request.resource.data.boundEmail == request.auth.token.email
+          && request.resource.data.boundAt == request.time
+          && request.resource.data.updatedAt == request.time
+          && validWorkerClaim(refId));
+
+      allow delete: if isAdmin();
+    }
+
+    // DAILY WORK ENTRIES
+    // Workers must query with workerUid == request.auth.uid.
+    match /entries/{entryId} {
+      allow get, list: if isAdmin()
+        || (isWorker() && resource.data.workerUid == request.auth.uid);
+
+      allow create: if isWorker()
+        && request.resource.data.workerUid == request.auth.uid
+        && request.resource.data.locked == false
+        && request.resource.data.date is string
+        && dayIsOpen(request.auth.uid, request.resource.data.date)
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if isAdmin()
+        || (isWorker()
+          && resource.data.workerUid == request.auth.uid
+          && resource.data.locked == false
+          && request.resource.data.workerUid == resource.data.workerUid
+          && request.resource.data.locked == false
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.date is string
+          && dayIsOpen(request.auth.uid, resource.data.date)
+          && dayIsOpen(request.auth.uid, request.resource.data.date)
+          && !request.resource.data.diff(resource.data).affectedKeys()
+               .hasAny(['workerUid', 'locked', 'createdAt']));
+
+      allow delete: if isAdmin()
+        || (isWorker()
+          && resource.data.workerUid == request.auth.uid
+          && resource.data.locked == false
+          && dayIsOpen(request.auth.uid, resource.data.date));
+    }
+
+    // PAYMENTS: workers can read their own; only Super Admin can change.
+    match /payments/{paymentId} {
+      allow get, list: if isAdmin()
+        || (isWorker() && resource.data.workerUid == request.auth.uid);
+      allow create, update, delete: if isAdmin();
+    }
+
+    // CURRENT RATES
+    match /rates/{rateId} {
+      allow get, list: if isActiveUser();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // RATE HISTORY
+    match /rateHistory/{historyId} {
+      allow get, list: if isActiveUser();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // DAY LOCKS: lock IDs must be {workerUid}_{YYYY-MM-DD}.
+    match /dayLocks/{lockId} {
+      allow get, list: if isAdmin()
+        || (isWorker() && resource.data.workerUid == request.auth.uid);
+      allow create, update, delete: if isAdmin();
+    }
+
+    // APP SETTINGS
+    match /appSettings/{settingId} {
+      allow get, list: if isActiveUser();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // DENY EVERYTHING NOT EXPLICITLY ALLOWED ABOVE.
+    match /{document=**} {
+      allow read, write: if false;
+    }
   }
 }
