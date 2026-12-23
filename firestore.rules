@@ -1,8 +1,91 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if false;
+    function signedIn() { return request.auth != null; }
+    function adminUid() { return "nFxtjaUuslZazs7S67GRBSARiN83"; }
+    function userExists(uid) { return exists(/databases/$(database)/documents/users/$(uid)); }
+    function userData(uid) { return get(/databases/$(database)/documents/users/$(uid)).data; }
+    function isAdmin() {
+      return signedIn() && request.auth.uid == adminUid()
+        && userExists(adminUid()) && userData(adminUid()).role == "superAdmin"
+        && userData(adminUid()).status == "active";
     }
+    function isActiveUser() {
+      return signedIn() && userExists(request.auth.uid)
+        && userData(request.auth.uid).status == "active";
+    }
+    function isWorker() {
+      return isActiveUser() && userData(request.auth.uid).role == "worker"
+        && exists(/databases/$(database)/documents/workers/$(request.auth.uid))
+        && get(/databases/$(database)/documents/workers/$(request.auth.uid)).data.status == "active";
+    }
+    function validWorkerClaim(refId) {
+      return signedIn()
+        && existsAfter(/databases/$(database)/documents/references/$(refId))
+        && getAfter(/databases/$(database)/documents/references/$(refId)).data.boundUid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/references/$(refId)).data.status == "active"
+        && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid))
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "worker"
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.refCode == refId
+        && existsAfter(/databases/$(database)/documents/workers/$(request.auth.uid))
+        && getAfter(/databases/$(database)/documents/workers/$(request.auth.uid)).data.refCode == refId;
+    }
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if signedIn() && request.auth.uid == adminUid() && uid == adminUid()
+        && request.resource.data.role == "superAdmin" && request.resource.data.status == "active";
+      allow create: if signedIn() && uid == request.auth.uid
+        && request.resource.data.role == "worker" && request.resource.data.status == "active"
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.refCode is string && validWorkerClaim(request.resource.data.refCode);
+      allow update, delete: if isAdmin();
+    }
+    match /workers/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if signedIn() && uid == request.auth.uid
+        && request.resource.data.status == "active" && request.resource.data.refCode is string
+        && validWorkerClaim(request.resource.data.refCode);
+      allow update, delete: if isAdmin();
+    }
+    match /references/{refId} {
+      allow get: if isAdmin() || (signedIn() && (
+        (resource.data.status == "active" && resource.data.boundUid == null)
+        || resource.data.boundUid == request.auth.uid));
+      allow list: if isAdmin();
+      allow create: if isAdmin() && request.resource.data.status == "active"
+        && request.resource.data.boundUid == null && request.resource.data.boundEmail == null;
+      allow update: if isAdmin() || (signedIn()
+        && resource.data.status == "active" && resource.data.boundUid == null
+        && request.resource.data.status == resource.data.status
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["boundUid", "boundEmail", "boundAt"])
+        && request.resource.data.boundUid == request.auth.uid
+        && request.resource.data.boundEmail == request.auth.token.email
+        && request.resource.data.boundAt == request.time
+        && validWorkerClaim(refId));
+      allow delete: if isAdmin();
+    }
+    match /entries/{entryId} {
+      allow read: if isAdmin() || (isWorker() && resource.data.workerUid == request.auth.uid);
+      allow create: if isWorker() && request.resource.data.workerUid == request.auth.uid
+        && request.resource.data.locked == false && request.resource.data.createdAt == request.time;
+      allow update, delete: if isAdmin();
+      allow update: if isWorker() && resource.data.workerUid == request.auth.uid
+        && resource.data.locked == false && request.resource.data.locked == false
+        && request.resource.data.workerUid == resource.data.workerUid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(["workerUid", "locked", "createdAt"]);
+    }
+    match /payments/{paymentId} {
+      allow read: if isAdmin() || (isWorker() && resource.data.workerUid == request.auth.uid);
+      allow create, update, delete: if isAdmin();
+    }
+    match /rates/{rateId} { allow read: if isActiveUser(); allow create, update, delete: if isAdmin(); }
+    match /rateHistory/{historyId} { allow read: if isActiveUser(); allow create, update, delete: if isAdmin(); }
+    match /dayLocks/{lockId} {
+      allow read: if isAdmin() || (isWorker() && resource.data.workerUid == request.auth.uid);
+      allow create, update, delete: if isAdmin();
+    }
+    match /appSettings/{settingId} { allow read: if isActiveUser(); allow create, update, delete: if isAdmin(); }
+    match /{document=**} { allow read, write: if false; }
   }
 }
