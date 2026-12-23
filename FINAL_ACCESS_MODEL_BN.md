@@ -1,76 +1,19 @@
-# ইনভেলাপস শ্রমিক লেজার — চূড়ান্ত লগইন ও ড্যাশবোর্ড নকশা
+# ইনভেলাপস শ্রমিক লেজার — বর্তমান বাস্তবায়ন ও অবশিষ্ট কাজ
 
-এই নথিটি ব্যবহারকারীর সর্বশেষ সিদ্ধান্ত অনুযায়ী চূড়ান্ত আচরণ নির্ধারণ করে। এটি নকশা/বাস্তবায়ন-চেকলিস্ট; একে কার্যকর লগইন বা নিরাপত্তা কোড হিসেবে বিবেচনা করবেন না।
+## কার্যকর করা হয়েছে
+- Google Authentication দিয়ে লগইন।
+- Super Admin কেবল নির্দিষ্ট Firebase UID `nFxtjaUuslZazs7S67GRBSARiN83` দিয়ে নির্ধারিত।
+- `users/{uid}`-এ সক্রিয় `superAdmin` নথি না থাকলে অ্যাডমিন প্যানেল খোলে না।
+- প্রথমবার শ্রমিক লগইনে সক্রিয় ও অব্যবহৃত `IW-######` Reference ID claim করতে হয়। Firestore transaction-এ Reference ID bind এবং Worker user document একসঙ্গে লেখা হয়।
+- Reference ID তৈরি, নাম/মোবাইল সম্পাদনা, চালু/বন্ধ, তালিকা ও কপি সুপার অ্যাডমিন প্যানেলে আছে।
+- `firestore.rules`-এ পরিচয় ও Reference ID-র read/write সীমাবদ্ধ।
 
-## ১. লগইন পদ্ধতি
+## এখনো অসম্পূর্ণ — production-এ ব্যবহারের আগে আবশ্যক
+- পুরোনো Local Storage ledger-এর workers, entries, payments, rates, rateHistory, dayLocks এবং অন্যান্য রেকর্ড Firestore-এ per-UID কাঠামোয় migrate করা হয়নি।
+- Worker-এর হিসাব একাধিক ডিভাইসে sync হয় না।
+- পুরোনো Local Storage-এর owner/worker data mapping ও backup-restore migration পরীক্ষা হয়নি।
+- সব Firestore read/write, offline sync, duplicate prevention এবং rules-এর Emulator/real account test করা হয়নি।
+- এজন্য ledger collections-এর Firestore Rules ইচ্ছাকৃতভাবে deny-all রাখা হয়েছে।
 
-### সুপার অ্যাডমিন
-- নির্ধারিত অ্যাডমিন Gmail: `nahidsheck@gmail.com`
-- Firebase Authentication-এর Email/Password দিয়ে লগইন করবেন।
-- অ্যাডমিন অধিকার Gmail ঠিকানা দেখে ব্রাউজারে দেওয়া হবে না। Firebase Auth UID যাচাই করে trusted bootstrap-এর মাধ্যমে Firestore-এ `role: "superAdmin"` সেট করতে হবে।
-- অ্যাডমিনের UID ছাড়া অন্য কেউ নিজেকে Super Admin করতে পারবে না।
-
-### শ্রমিক
-- প্রত্যেক শ্রমিকের আলাদা Worker Code ও PIN থাকবে।
-- শ্রমিক কোড ও PIN দিয়ে লগইন করে কেবল নিজের শ্রমিক-প্রোফাইলের সঙ্গে যুক্ত তথ্য ব্যবহার করবে।
-- PIN কখনো plain text-এ Firestore বা HTML/JavaScript-এ রাখা যাবে না। Firebase Authentication বা trusted server-side verification দিয়ে যাচাই করতে হবে।
-- অ্যাডমিন শ্রমিকের কোড/PIN অ্যাক্সেস তৈরি, পরিবর্তন/রিসেট এবং বন্ধ করতে পারবেন।
-
-## ২. সুপার অ্যাডমিন ড্যাশবোর্ড
-
-বর্তমান অ্যাপের সব বিদ্যমান সুবিধা বজায় থাকবে। সুপার অ্যাডমিন:
-- সব শ্রমিক ও তাদের হিসাব দেখতে পারবেন;
-- সব শ্রমিকের দৈনিক/সাপ্তাহিক হিসাব ও পেমেন্ট পরিচালনা করতে পারবেন;
-- রেট তৈরি, সম্পাদনা ও পরিবর্তন করতে পারবেন;
-- শ্রমিকের লগইন কোড/PIN অ্যাক্সেস পরিচালনা করতে পারবেন;
-- প্রয়োজনীয় প্রশাসনিক নিয়ন্ত্রণ এবং দিন লক/আনলক করতে পারবেন;
-- শ্রমিকের তথ্য ও হিসাব সংশোধন করতে পারবেন।
-
-## ৩. শ্রমিক ড্যাশবোর্ড
-
-শ্রমিক:
-- নিজের দৈনিক কাজের হিসাব লিখতে এবং নিজের হিসাব সম্পাদনা করতে পারবে;
-- নিজের দৈনিক ও সাপ্তাহিক হিসাব দেখতে পারবে;
-- নিজের জন্য প্রযোজ্য বর্তমান রেট দেখতে পারবে;
-- অন্য শ্রমিকের কোনো তথ্য বা হিসাব দেখতে পারবে না;
-- সুপার অ্যাডমিন/মালিক ড্যাশবোর্ড বা অ্যাডমিন সেটিংস দেখতে পারবে না;
-- রেট তৈরি, সম্পাদনা বা পরিবর্তন করতে পারবে না।
-
-## ৪. অনুমতি ও ডেটা বিচ্ছিন্নতা
-
-- প্রতিটি worker account একটি নির্দিষ্ট `workerId` এবং `ownerUid`-এর সঙ্গে সার্ভার-নিয়ন্ত্রিতভাবে যুক্ত থাকবে।
-- Firestore Security Rules-এ UID ও worker mapping যাচাই করে কেবল নিজের রেকর্ড পড়া/লেখা/সম্পাদনা অনুমোদন করতে হবে।
-- শ্রমিকের write permission শুধু অনুমোদিত নিজের কাজের রেকর্ডে সীমাবদ্ধ থাকবে। `rate`, role, ownerUid, workerId mapping, lock state এবং admin metadata শ্রমিক পরিবর্তন করতে পারবে না।
-- রেট-সংক্রান্ত সব write শুধু Super Admin করতে পারবেন।
-- দিন লক থাকলে শ্রমিক সেই দিনের রেকর্ড পরিবর্তন করতে পারবে না। লক/আনলক শুধু Super Admin করবেন।
-- UI-তে বাটন লুকানো যথেষ্ট নয়; একই সীমা Firestore Security Rules-এ enforce করতে হবে।
-
-## ৫. Firebase বাস্তবায়নের গুরুত্বপূর্ণ সীমা
-
-শুধু GitHub Pages-এর HTML/JavaScript দিয়ে নিরাপদভাবে প্রশাসনিকভাবে শ্রমিকের Auth account তৈরি/রিসেট করা যায় না। Worker Code + PIN UI-কে Firebase Authentication-এর সঙ্গে যুক্ত করতে হবে এবং account provisioning-এর জন্য নিচের একটি নিরাপদ পদ্ধতি বেছে নিতে হবে:
-
-1. অনুমোদিত trusted backend/Admin SDK (Cloud Functions বা নিজস্ব server); অথবা
-2. Firebase Console থেকে শ্রমিক Auth account তৈরি করে তার UID-কে নিরাপদভাবে worker profile-এর সঙ্গে যুক্ত করা।
-
-Cloud Functions বা অন্য paid service ব্যবহার করার আগে মালিকের স্পষ্ট অনুমতি নিতে হবে; Firebase Blaze/Billing নিজে থেকে চালু করা যাবে না।
-
-## ৬. বর্তমান অবস্থা ও প্রকাশের আগে আবশ্যক কাজ
-
-- এই প্যাকেজে পুরোনো `index.html` ও assets অক্ষত রাখা হয়েছে।
-- বর্তমান HTML-এর Local Storage role selector প্রকৃত authentication নয়।
-- `firestore.rules` deny-all অবস্থায় রাখা হয়েছে; এটি ইচ্ছাকৃত নিরাপদ placeholder।
-- Firebase config, Auth UID bootstrap, পূর্ণ Firestore schema, worker account provisioning, Security Rules এবং Emulator test সম্পন্ন না হওয়া পর্যন্ত নতুন login live/secure বলে দাবি করা যাবে না।
-- Firestore-এ কখনো `allow read, write: if true` deploy করা যাবে না।
-- Local Storage-এর পুরোনো ডেটা Firebase-এ স্বয়ংক্রিয়ভাবে যাবে না। ডেটা স্থানান্তরের আগে backup, owner mapping এবং record-count/amount যাচাই করতে হবে।
-
-## ৭. গ্রহণযোগ্যতা পরীক্ষা
-
-প্রকাশের আগে অন্তত এগুলো পরীক্ষা করতে হবে:
-- শ্রমিক A নিজের রেকর্ড পড়তে, যোগ করতে ও অনুমোদিতভাবে সম্পাদনা করতে পারে।
-- শ্রমিক A শ্রমিক B-এর রেকর্ড পড়তে বা পরিবর্তন করতে পারে না।
-- শ্রমিক কোনো rate document পরিবর্তন করতে পারে না।
-- শ্রমিক নিজের role, ownerUid, workerId mapping বা lock state পরিবর্তন করতে পারে না।
-- লক করা দিনের হিসাব শ্রমিক সম্পাদনা করতে পারে না।
-- Super Admin সব শ্রমিকের অনুমোদিত তথ্য দেখতে ও পরিচালনা করতে পারেন।
-- ভুল/বন্ধ Worker Code বা PIN দিয়ে লগইন ব্যর্থ হয়।
-- ব্রাউজারের Local Storage বা UI পরিবর্তন করে কেউ অতিরিক্ত অনুমতি পায় না।
+## গুরুত্বপূর্ণ
+এই প্যাকেজটি পরিচয় ও Reference ID integration-এর পরীক্ষামূলক ধাপ; সম্পূর্ণ নিরাপদ multi-worker production ledger নয়। পুরোনো অ্যাপের হিসাব Local Storage-এ রয়ে গেছে। পূর্ণ ledger migration ও security testing শেষ না হওয়া পর্যন্ত এটিকে চূড়ান্ত প্রকাশিত সংস্করণ হিসেবে ব্যবহার করবেন না।

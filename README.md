@@ -25,3 +25,12 @@ GitHub Pages-এ প্রকাশের জন্য বিদ্যমান 
 - Google provider ও GitHub Pages domain Firebase Console-এ enable/authorize করতে হবে।
 - এই ধাপে Firestore data isolation, worker/admin role validation বা cloud sync এখনো যুক্ত হয়নি। তাই এটিকে production multi-worker security হিসেবে ব্যবহার করবেন না; পরের Firebase Rules ও data migration ধাপ সম্পন্ন করতে হবে।
 - পুরোনো Local Storage ডেটা মুছে ফেলা বা পরিবর্তন করা হয়নি।
+
+
+## Firebase identity/reference integration status (2026-12-24)
+- Google Authentication and Firestore-backed role/reference handling are integrated in `index.html`.
+- Super Admin is authorized by the configured UID and the pre-created `users/{uid}` document.
+- Worker first registration atomically claims an active, unused `references/{code}` document and creates `users/{uid}`.
+- Reference ID creation/edit/activate/deactivate/list/copy is in the integrated Super Admin panel.
+- `firestore.rules` allows only the identity/reference operations above. Other ledger collections remain deny-all intentionally.
+- **Not production-complete:** the legacy Local Storage ledger (workers, work entries, payments, rates, locks and related records) has not yet been migrated to per-UID Firestore documents or synchronized. The UI displays a warning for worker accounts. Do not treat this package as the completed multi-device worker ledger until the data migration, rules, and Emulator/real-account tests are completed.

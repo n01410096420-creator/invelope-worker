@@ -1,8 +1,49 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if false;
+    function signedIn() { return request.auth != null; }
+    function isSuperAdmin() {
+      return signedIn() && request.auth.uid == 'nFxtjaUuslZazs7S67GRBSARiN83';
     }
+    function myUser() { return get(/databases/$(database)/documents/users/$(request.auth.uid)); }
+    function isActiveWorker() {
+      return signedIn() && myUser().data.role == 'worker' && myUser().data.status == 'active';
+    }
+
+    match /users/{uid} {
+      allow get: if isSuperAdmin() || (signedIn() && request.auth.uid == uid);
+      allow list: if isSuperAdmin();
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.role == 'worker'
+        && request.resource.data.status == 'active'
+        && request.resource.data.refCode is string
+        && exists(/databases/$(database)/documents/references/$(request.resource.data.refCode))
+        && getAfter(/databases/$(database)/documents/references/$(request.resource.data.refCode)).data.boundUid == uid;
+      allow update, delete: if isSuperAdmin();
+    }
+
+    match /references/{code} {
+      allow get: if isSuperAdmin() || (signedIn() && resource.data.status == 'active' && resource.data.boundUid == null);
+      allow list: if isSuperAdmin();
+      allow create, delete: if isSuperAdmin();
+      allow update: if isSuperAdmin() || (
+        signedIn()
+        && resource.data.code == code
+        && resource.data.status == 'active'
+        && resource.data.boundUid == null
+        && request.resource.data.boundUid == request.auth.uid
+        && request.resource.data.boundEmail == request.auth.token.email
+        && request.resource.data.status == resource.data.status
+        && request.resource.data.name == resource.data.name
+        && request.resource.data.phone == resource.data.phone
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.refCode == code
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'worker'
+      );
+    }
+
+    // Ledger collections stay closed until the app's legacy Local Storage data
+    // model is migrated to per-UID Firestore documents and Emulator-tested.
+    match /{document=**} { allow read, write: if false; }
   }
 }

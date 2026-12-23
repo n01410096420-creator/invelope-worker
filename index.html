@@ -104,6 +104,12 @@
     <p>আপনার অনুমোদিত Google অ্যাকাউন্ট দিয়ে প্রবেশ করুন। একবার লগইন করলে এই ব্রাউজারে সেশন চালু থাকবে; প্রতিবার অ্যাপ খুললে নতুন করে লগইন করতে হবে না।</p>
     <button id="googleLoginBtn" type="button">Google দিয়ে লগইন করুন</button>
     <div id="authMessage" role="status" aria-live="polite">নিরাপদ সংযোগ প্রস্তুত হচ্ছে…</div>
+    <div id="workerRefClaim" hidden style="margin-top:14px;text-align:left;border:1px solid #cbd5e1;border-radius:14px;padding:14px">
+      <b style="display:block;margin-bottom:8px">প্রথমবার নিবন্ধন</b>
+      <label style="font-size:13px">সুপার অ্যাডমিনের দেওয়া Reference ID</label>
+      <input id="workerRefCode" autocomplete="off" placeholder="IW-123456" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;margin:6px 0 10px;text-transform:uppercase">
+      <button id="claimReferenceBtn" type="button" style="width:100%;padding:11px;border-radius:9px;background:#4f46e5;color:white;font-weight:700">Reference ID যাচাই ও নিবন্ধন</button>
+    </div>
   </div>
 </section>
 <div id="authAccountBar" hidden>
@@ -111,6 +117,18 @@
   <button id="authLogoutBtn" type="button">লগআউট</button>
 </div>
 <div id="appShell" hidden>
+<div id="firebaseDataWarning" hidden class="max-w-3xl mx-auto w-full px-3 pt-2"><div class="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900"><b>ডেটা সিঙ্ক সতর্কতা:</b> এই সংস্করণে Google পরিচয় ও Reference ID Firebase-এ যাচাই হয়, কিন্তু পুরোনো দৈনিক কাজ/পেমেন্টের Local Storage হিসাব এখনো Firestore-এ সিঙ্ক হয়নি। এই ডিভাইসের পুরোনো হিসাব অন্য ডিভাইসে দেখা যাবে না। পূর্ণ হিসাব-সিঙ্ক ও worker UID isolation পরীক্ষা না হওয়া পর্যন্ত এটিকে চূড়ান্ত বহু-শ্রমিক production সংস্করণ হিসেবে ব্যবহার করবেন না।</div></div>
+<section id="firebaseSuperAdminPanel" hidden class="max-w-3xl mx-auto w-full px-3 pt-3">
+ <div class="rounded-2xl border border-violet-200 bg-white p-3 shadow-sm space-y-3">
+  <div class="flex items-center justify-between"><h2 class="font-extrabold text-violet-900">সুপার অ্যাডমিন · Reference ID</h2><span id="firebaseSyncState" class="text-[10px] text-slate-500">Firebase সংযুক্ত</span></div>
+  <form id="firebaseRefCreateForm" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+   <input id="firebaseRefName" required maxlength="80" placeholder="শ্রমিকের নাম" class="rounded-lg border p-2 text-sm">
+   <input id="firebaseRefPhone" maxlength="20" placeholder="মোবাইল নম্বর" class="rounded-lg border p-2 text-sm">
+   <button class="rounded-lg bg-violet-700 text-white p-2 text-sm font-bold sm:col-span-2">নতুন Reference ID তৈরি</button>
+  </form>
+  <div id="firebaseRefList" class="space-y-2 text-xs">তালিকা লোড হচ্ছে…</div>
+ </div>
+</section>
 
 
     <!-- Header Section -->
@@ -1762,94 +1780,35 @@
     </script>
 
 <script type="module" id="firebase-google-auth">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-  import { getAuth, GoogleAuthProvider, setPersistence, browserLocalPersistence,
-           signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged,
-           signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-
-  const firebaseConfig = {
-    apiKey: "AIzaSyAJAORur8nCU2pFuO__BqU0-6soxRR55Lk",
-    authDomain: "invelope-worker.firebaseapp.com",
-    projectId: "invelope-worker",
-    storageBucket: "invelope-worker.firebasestorage.app",
-    messagingSenderId: "807543690471",
-    appId: "1:807543690471:web:fe05385bebd294901e7e42",
-    measurementId: "G-1E6W0N6WZN"
-  };
-
-  const app = initializeApp(firebaseConfig);
-  const auth = getAuth(app);
-  const provider = new GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: "select_account" });
-  const gate = document.getElementById('authGate');
-  const shell = document.getElementById('appShell');
-  const button = document.getElementById('googleLoginBtn');
-  const message = document.getElementById('authMessage');
-  const accountBar = document.getElementById('authAccountBar');
-  const accountEmail = document.getElementById('authAccountEmail');
-  const logoutButton = document.getElementById('authLogoutBtn');
-
-  function showMessage(text, isError=false) {
-    message.textContent = text;
-    message.style.color = isError ? '#b91c1c' : '#475569';
-  }
-  function showSignedIn(user) {
-    gate.hidden = true;
-    shell.hidden = false;
-    accountBar.hidden = false;
-    accountEmail.textContent = user.email || 'Google অ্যাকাউন্ট';
-    accountEmail.title = user.email || '';
-    window.invelopeSignedInUser = { uid: user.uid, email: user.email || '', displayName: user.displayName || '' };
-    window.dispatchEvent(new CustomEvent('invelope-auth-ready', { detail: window.invelopeSignedInUser }));
-  }
-  function showSignedOut() {
-    shell.hidden = true;
-    accountBar.hidden = true;
-    gate.hidden = false;
-    window.invelopeSignedInUser = null;
-  }
-
-  button.addEventListener('click', async () => {
-    button.disabled = true;
-    showMessage('Google অ্যাকাউন্ট যাচাই হচ্ছে…');
-    try {
-      await setPersistence(auth, browserLocalPersistence);
-      await signInWithPopup(auth, provider);
-    } catch (error) {
-      if (error.code === 'auth/popup-blocked' || error.code === 'auth/operation-not-supported-in-this-environment') {
-        try { await signInWithRedirect(auth, provider); return; }
-        catch (redirectError) { error = redirectError; }
-      }
-      console.error('Google sign-in failed:', error);
-      showMessage(error.message || 'লগইন করা যায়নি। Firebase Authentication সেটিংস পরীক্ষা করুন।', true);
-      button.disabled = false;
-    }
-  });
-
-  logoutButton.addEventListener('click', async () => {
-    if (!confirm('এই Google অ্যাকাউন্ট থেকে লগআউট করবেন?')) return;
-    try { await signOut(auth); showMessage('লগআউট হয়েছে।'); }
-    catch (error) { alert('লগআউট করা যায়নি: ' + (error.message || error)); }
-  });
-
-  try {
-    await setPersistence(auth, browserLocalPersistence);
-    await getRedirectResult(auth);
-    onAuthStateChanged(auth, user => {
-      if (user) showSignedIn(user);
-      else { showSignedOut(); showMessage('আপনার Google অ্যাকাউন্ট দিয়ে লগইন করুন।'); button.disabled = false; }
-    }, error => {
-      console.error('Auth state error:', error);
-      showSignedOut();
-      showMessage('Firebase লগইন সংযোগে সমস্যা: ' + (error.message || error), true);
-      button.disabled = false;
-    });
-  } catch (error) {
-    console.error('Firebase initialization error:', error);
-    showSignedOut();
-    showMessage('Firebase চালু হয়নি। Authentication-এ Google provider এবং Authorized domain পরীক্ষা করুন।', true);
-    button.disabled = false;
-  }
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, GoogleAuthProvider, setPersistence, browserLocalPersistence, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+const firebaseConfig={apiKey:"AIzaSyAJAORur8nCU2pFuO__BKU0-6soxRR55Lk",authDomain:"invelope-worker.firebaseapp.com",projectId:"invelope-worker",storageBucket:"invelope-worker.firebasestorage.app",messagingSenderId:"807543690471",appId:"1:807543690471:web:fe05385bebd294901e7e42",measurementId:"G-1E6W0N6WZN"};
+const ADMIN_UID='nFxtjaUuslZazs7S67GRBSARiN83';
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),provider=new GoogleAuthProvider();
+provider.setCustomParameters({prompt:'select_account'});
+const $=id=>document.getElementById(id),gate=$('authGate'),shell=$('appShell'),button=$('googleLoginBtn'),message=$('authMessage'),accountBar=$('authAccountBar');
+let currentUser=null, currentRole=null;
+function say(t,err=false){message.textContent=t;message.style.color=err?'#b91c1c':'#475569'}
+function expose(user,role,profile={}){
+ currentUser=user;currentRole=role;gate.hidden=true;shell.hidden=false;accountBar.hidden=false;$('authAccountEmail').textContent=user.email||'Google অ্যাকাউন্ট';
+ window.invelopeSignedInUser={uid:user.uid,email:user.email||'',displayName:user.displayName||'',role,refCode:profile.refCode||''};
+ const admin=role==='superAdmin';$('firebaseSuperAdminPanel').hidden=!admin;$('firebaseDataWarning').hidden=admin;
+ const roleSelect=$('appRoleSelect');if(roleSelect){roleSelect.value=admin?'superadmin':'worker';roleSelect.disabled=true;roleSelect.closest('section')?.classList.add('hidden');roleSelect.dispatchEvent(new Event('change'));}
+ window.dispatchEvent(new CustomEvent('invelope-auth-ready',{detail:window.invelopeSignedInUser}));
+ if(admin) loadReferences();
+}
+function hideApp(){currentUser=null;currentRole=null;shell.hidden=true;accountBar.hidden=true;gate.hidden=false;$('workerRefClaim').hidden=true;window.invelopeSignedInUser=null;}
+button.addEventListener('click',async()=>{button.disabled=true;say('Google অ্যাকাউন্ট যাচাই হচ্ছে…');try{await setPersistence(auth,browserLocalPersistence);await signInWithPopup(auth,provider)}catch(e){if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment'].includes(e.code)){try{await signInWithRedirect(auth,provider);return}catch(x){e=x}}say(e.message||'লগইন করা যায়নি',true);button.disabled=false}});
+$('authLogoutBtn').addEventListener('click',async()=>{if(confirm('লগআউট করবেন?'))await signOut(auth)});
+async function loadReferences(){const host=$('firebaseRefList');try{const snap=await getDocs(collection(db,'references'));const rows=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));host.innerHTML=rows.length?rows.map(r=>`<div class="flex flex-wrap items-center justify-between gap-2 border rounded-lg p-2"><div><b>${escapeHtml(r.code||r.id)}</b> · ${escapeHtml(r.name||'')}<div class="text-slate-500">${escapeHtml(r.phone||'')} · ${r.status==='active'?'সক্রিয়':'বন্ধ'} · ${r.boundUid?'নিবন্ধিত':'অব্যবহৃত'}</div></div><div class="flex gap-1"><button data-ref-copy="${escapeHtml(r.id)}" class="border rounded px-2 py-1">কপি</button><button data-ref-edit="${escapeHtml(r.id)}" class="border rounded px-2 py-1">এডিট</button><button data-ref-toggle="${escapeHtml(r.id)}" class="border rounded px-2 py-1">${r.status==='active'?'বন্ধ':'চালু'}</button></div></div>`).join(''):'কোনো Reference ID নেই।';}catch(e){host.textContent='তালিকা পড়া যায়নি: '+e.message}}
+function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function makeCode(){const a=new Uint32Array(1);crypto.getRandomValues(a);return 'IW-'+String(100000+a[0]%900000)}
+$('firebaseRefCreateForm').addEventListener('submit',async e=>{e.preventDefault();if(currentRole!=='superAdmin')return;const name=$('firebaseRefName').value.trim(),phone=$('firebaseRefPhone').value.trim();if(!name)return;try{let code,ref;for(let i=0;i<20;i++){code=makeCode();ref=doc(db,'references',code);if(!(await getDoc(ref)).exists())break;ref=null}if(!ref)throw Error('ইউনিক ID তৈরি করা যায়নি, আবার চেষ্টা করুন');await setDoc(ref,{code,name,phone,status:'active',boundUid:null,boundEmail:null,boundAt:null,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});$('firebaseRefCreateForm').reset();await loadReferences();alert('Reference ID তৈরি হয়েছে: '+code)}catch(x){alert('তৈরি করা যায়নি: '+x.message)}});
+$('firebaseRefList').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.refCopy||b.dataset.refEdit||b.dataset.refToggle;if(!id)return;try{const r=doc(db,'references',id),s=await getDoc(r);if(!s.exists())return;const d=s.data();if(b.dataset.refCopy){await navigator.clipboard.writeText(id);alert('কপি হয়েছে: '+id)}else if(b.dataset.refEdit){const name=prompt('নাম',d.name||'');if(name===null)return;const phone=prompt('মোবাইল',d.phone||'');if(phone===null)return;await updateDoc(r,{name:name.trim(),phone:phone.trim(),updatedAt:serverTimestamp()});await loadReferences()}else{if(!confirm(d.status==='active'?'ID বন্ধ করবেন?':'ID চালু করবেন?'))return;await updateDoc(r,{status:d.status==='active'?'inactive':'active',updatedAt:serverTimestamp()});await loadReferences()}}catch(x){alert('কাজটি করা যায়নি: '+x.message)}});
+$('claimReferenceBtn').addEventListener('click',async()=>{if(!currentUser)return;const code=$('workerRefCode').value.trim().toUpperCase();if(!/^IW-\d{6}$/.test(code)){say('সঠিক Reference ID লিখুন (যেমন IW-123456)।',true);return}const btn=$('claimReferenceBtn');btn.disabled=true;try{const ref=doc(db,'references',code),usr=doc(db,'users',currentUser.uid);await runTransaction(db,async tx=>{const rs=await tx.get(ref),us=await tx.get(usr);if(us.exists())throw Error('এই Google অ্যাকাউন্ট ইতিমধ্যে নিবন্ধিত।');if(!rs.exists())throw Error('Reference ID পাওয়া যায়নি।');const r=rs.data();if(r.status!=='active')throw Error('এই Reference ID বন্ধ রয়েছে।');if(r.boundUid)throw Error('এই Reference ID আগে ব্যবহার করা হয়েছে।');tx.update(ref,{boundUid:currentUser.uid,boundEmail:currentUser.email||'',boundAt:serverTimestamp(),updatedAt:serverTimestamp()});tx.set(usr,{uid:currentUser.uid,email:currentUser.email||'',displayName:currentUser.displayName||r.name,role:'worker',status:'active',refCode:code,createdAt:serverTimestamp()})});const us=await getDoc(usr);expose(currentUser,'worker',us.data()||{refCode:code})}catch(x){say(x.message||'নিবন্ধন করা যায়নি',true)}finally{btn.disabled=false}});
+await setPersistence(auth,browserLocalPersistence);await getRedirectResult(auth);
+onAuthStateChanged(auth,async user=>{if(!user){hideApp();say('আপনার অনুমোদিত Google অ্যাকাউন্ট দিয়ে লগইন করুন।');button.disabled=false;return}button.disabled=true;say('অনুমতি যাচাই হচ্ছে…');try{const us=await getDoc(doc(db,'users',user.uid));if(user.uid===ADMIN_UID){if(!us.exists()||us.data().role!=='superAdmin'||us.data().status!=='active')throw Error('সুপার অ্যাডমিনের Firestore users ডকুমেন্টে role=superAdmin এবং status=active থাকতে হবে।');expose(user,'superAdmin',us.data());return}if(us.exists()&&us.data().role==='worker'&&us.data().status==='active'){expose(user,'worker',us.data());return}currentUser=user;gate.hidden=false;shell.hidden=true;accountBar.hidden=true;$('workerRefClaim').hidden=false;say('প্রথমবার প্রবেশের জন্য সুপার অ্যাডমিনের দেওয়া Reference ID লিখুন।')}catch(e){hideApp();say(e.message||'অনুমতি যাচাই ব্যর্থ হয়েছে',true)}finally{button.disabled=false}},e=>{hideApp();say('Firebase সংযোগ সমস্যা: '+e.message,true);button.disabled=false});
 </script>
 
 </body>
