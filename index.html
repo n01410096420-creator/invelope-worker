@@ -1784,7 +1784,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, GoogleAuthProvider, setPersistence, browserLocalPersistence, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-const firebaseConfig={apiKey:"AIzaSyAJAORur8nCU2pFuO__BKU0-6soxRR55Lk",authDomain:"invelope-worker.firebaseapp.com",projectId:"invelope-worker",storageBucket:"invelope-worker.firebasestorage.app",messagingSenderId:"807543690471",appId:"1:807543690471:web:fe05385bebd294901e7e42",measurementId:"G-1E6W0N6WZN"};
+const firebaseConfig={apiKey:"AIzaSyAJAORur8nCU2pFuO__BqU0-6soxRR55Lk",authDomain:"invelope-worker.firebaseapp.com",projectId:"invelope-worker",storageBucket:"invelope-worker.firebasestorage.app",messagingSenderId:"807543690471",appId:"1:807543690471:web:fe05385bebd294901e7e42",measurementId:"G-1E6W0N6WZN"};
 const ADMIN_UID='nFxtjaUuslZazs7S67GRBSARiN83';
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),provider=new GoogleAuthProvider();
 provider.setCustomParameters({prompt:'select_account'});
