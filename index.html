@@ -98,7 +98,8 @@
 
 </head>
 <body class="min-h-screen flex flex-col pb-12">
-<section id="authGate" aria-label="Google লগইন">
+<div id="authLoading" role="status" style="position:fixed;inset:0;z-index:10001;display:grid;place-items:center;background:#0f172a;color:white;font:16px sans-serif">সংযোগ যাচাই হচ্ছে…</div>
+<section id="authGate" hidden aria-label="Google লগইন">
   <div class="auth-card">
     <h1>ইনভেলাপস শ্রমিক লেজার</h1>
     <p>আপনার অনুমোদিত Google অ্যাকাউন্ট দিয়ে প্রবেশ করুন। একবার লগইন করলে এই ব্রাউজারে সেশন চালু থাকবে; প্রতিবার অ্যাপ খুললে নতুন করে লগইন করতে হবে না।</p>
@@ -1555,7 +1556,7 @@
         } catch (e) { console.warn('Worker ledger migration/load issue', e); }
         const $ = id => document.getElementById(id);
         const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
-        const saveLedger = () => { try { workerLedger.schemaVersion = 3; localStorage.setItem(WORKER_STORAGE_KEY, JSON.stringify(workerLedger)); } catch(e) { showToast('সেভ করা যায়নি: ব্রাউজারের জায়গা পরীক্ষা করুন'); } };
+        const saveLedger = () => { try { workerLedger.schemaVersion = 3; localStorage.setItem(WORKER_STORAGE_KEY, JSON.stringify(workerLedger)); if(window.invelopeLedgerChanged) window.invelopeLedgerChanged(workerLedger); } catch(e) { showToast('সেভ করা যায়নি: ব্রাউজারের জায়গা পরীক্ষা করুন'); } };
         const selectedWorkerId = () => $('workerSelect').value;
         const selectedWorker = () => workerLedger.workers.find(w => w.id === selectedWorkerId());
         function populateWorkCategories() {
@@ -1834,7 +1835,7 @@
 <script type="module" id="firebase-google-auth">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, GoogleAuthProvider, setPersistence, browserLocalPersistence, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, runTransaction, serverTimestamp, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyAJAORur8nCU2pFuO__BqU0-6soxRR55Lk",authDomain:"invelope-worker.firebaseapp.com",projectId:"invelope-worker",storageBucket:"invelope-worker.firebasestorage.app",messagingSenderId:"807543690471",appId:"1:807543690471:web:fe05385bebd294901e7e42",measurementId:"G-1E6W0N6WZN"};
 const ADMIN_UID='nFxtjaUuslZazs7S67GRBSARiN83';
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),provider=new GoogleAuthProvider();
@@ -1847,6 +1848,7 @@ const appAlert=(text)=>popup?.toast(String(text));
 const appConfirm=(text,title='নিশ্চিত করুন')=>popup?.confirm(String(text),title) ?? Promise.resolve(false);
 const appPrompt=(text,value='',title='তথ্য পরিবর্তন')=>popup?.input(String(text),String(value??''),title) ?? Promise.resolve(null);
 function expose(user,role,profile={}){
+ document.getElementById('authLoading')?.remove();
  currentUser=user;currentRole=role;gate.hidden=true;shell.hidden=false;accountBar.hidden=false;$('authAccountEmail').textContent=user.email||'Google অ্যাকাউন্ট';
  window.invelopeSignedInUser={uid:user.uid,email:user.email||'',displayName:user.displayName||'',role,refCode:profile.refCode||'',workerName:profile.name||''};
  const admin=role==='superAdmin';$('firebaseSuperAdminPanel').hidden=!admin;$('firebaseDataWarning').hidden=admin;
@@ -1862,7 +1864,7 @@ function expose(user,role,profile={}){
  window.dispatchEvent(new CustomEvent('invelope-auth-ready',{detail:window.invelopeSignedInUser}));
  if(admin) loadReferences();
 }
-function hideApp(){currentUser=null;currentRole=null;shell.hidden=true;accountBar.hidden=true;gate.hidden=false;$('workerRefClaim').hidden=true;window.invelopeSignedInUser=null;}
+function hideApp(){stopLedger();document.getElementById('authLoading')?.remove();currentUser=null;currentRole=null;shell.hidden=true;accountBar.hidden=true;gate.hidden=false;$('workerRefClaim').hidden=true;window.invelopeSignedInUser=null;}
 button.addEventListener('click',async()=>{button.disabled=true;say('Google অ্যাকাউন্ট যাচাই হচ্ছে…');try{await setPersistence(auth,browserLocalPersistence);await signInWithPopup(auth,provider)}catch(e){if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment'].includes(e.code)){try{await signInWithRedirect(auth,provider);return}catch(x){e=x}}say(e.message||'লগইন করা যায়নি',true);button.disabled=false}});
 $('authLogoutBtn').addEventListener('click',async()=>{if(await appConfirm('লগআউট করবেন?','লগআউট নিশ্চিত করুন'))await signOut(auth)});
 async function loadReferences(){const host=$('firebaseRefList');try{const snap=await getDocs(collection(db,'references'));const rows=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));host.innerHTML=rows.length?rows.map(r=>`<div class="flex flex-wrap items-center justify-between gap-2 border rounded-lg p-2"><div><b>${escapeHtml(r.code||r.id)}</b> · ${escapeHtml(r.name||'')}<div class="text-slate-500">${escapeHtml(r.phone||'')} · ${r.status==='active'?'সক্রিয়':'বন্ধ'} · ${r.boundUid?'নিবন্ধিত':'অব্যবহৃত'}</div></div><div class="flex gap-1"><button data-ref-copy="${escapeHtml(r.id)}" class="border rounded px-2 py-1">কপি</button><button data-ref-edit="${escapeHtml(r.id)}" class="border rounded px-2 py-1">এডিট</button><button data-ref-toggle="${escapeHtml(r.id)}" class="border rounded px-2 py-1">${r.status==='active'?'বন্ধ':'চালু'}</button>${!r.boundUid?`<button data-ref-delete="${escapeHtml(r.id)}" class="border border-red-300 text-red-700 rounded px-2 py-1">ডিলিট</button>`:''}</div></div>`).join(''):'কোনো Reference ID নেই।';}catch(e){host.textContent='তালিকা পড়া যায়নি: '+e.message}}
@@ -1871,9 +1873,95 @@ function makeCode(){const a=new Uint32Array(1);crypto.getRandomValues(a);return 
 $('firebaseRefCreateForm').addEventListener('submit',async e=>{e.preventDefault();if(currentRole!=='superAdmin')return;const name=$('firebaseRefName').value.trim(),phone=$('firebaseRefPhone').value.trim();if(!name)return;try{let code,ref;for(let i=0;i<20;i++){code=makeCode();ref=doc(db,'references',code);if(!(await getDoc(ref)).exists())break;ref=null}if(!ref)throw Error('ইউনিক ID তৈরি করা যায়নি, আবার চেষ্টা করুন');await setDoc(ref,{code,name,phone,status:'active',boundUid:null,boundEmail:null,boundAt:null,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});$('firebaseRefCreateForm').reset();await loadReferences();appAlert('Reference ID তৈরি হয়েছে: '+code)}catch(x){appAlert('তৈরি করা যায়নি: '+x.message)}});
 $('firebaseRefList').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.refCopy||b.dataset.refEdit||b.dataset.refToggle||b.dataset.refDelete;if(!id)return;try{const r=doc(db,'references',id),s=await getDoc(r);if(!s.exists()){await loadReferences();return}const d=s.data();if(b.dataset.refCopy){await navigator.clipboard.writeText(id);say('কপি হয়েছে: '+id)}else if(b.dataset.refEdit){const name=await appPrompt('নাম লিখুন:',d.name||'','Reference ID এডিট');if(name===null)return;const phone=await appPrompt('মোবাইল নম্বর লিখুন:',d.phone||'','Reference ID এডিট');if(phone===null)return;await updateDoc(r,{name:name.trim(),phone:phone.trim(),updatedAt:serverTimestamp()});await loadReferences()}else if(b.dataset.refDelete){if(d.boundUid){say('এই Reference ID একজন শ্রমিকের সঙ্গে যুক্ত। এটি ডিলিট করা যাবে না; প্রয়োজনে বন্ধ করুন।',true);return}if(!await appConfirm('এই অব্যবহৃত Reference ID স্থায়ীভাবে ডিলিট করবেন?\\n'+id,'Reference ID ডিলিট'))return;await deleteDoc(r);say('Reference ID ডিলিট হয়েছে: '+id);await loadReferences()}else{if(!await appConfirm(d.status==='active'?'ID বন্ধ করবেন?':'ID চালু করবেন?','Reference ID অবস্থা পরিবর্তন'))return;await updateDoc(r,{status:d.status==='active'?'inactive':'active',updatedAt:serverTimestamp()});await loadReferences()}}catch(x){say('কাজটি করা যায়নি: '+(x.message||x),true)}});
 $('claimReferenceBtn').addEventListener('click',async()=>{if(!currentUser)return;const code=$('workerRefCode').value.trim().toUpperCase();if(!/^IW-\d{6}$/.test(code)){say('সঠিক Reference ID লিখুন (যেমন IW-123456)।',true);return}const btn=$('claimReferenceBtn');btn.disabled=true;try{const ref=doc(db,'references',code),usr=doc(db,'users',currentUser.uid),worker=doc(db,'workers',currentUser.uid);let profileData=null;await runTransaction(db,async tx=>{const rs=await tx.get(ref),us=await tx.get(usr),ws=await tx.get(worker);if(!rs.exists())throw Error('Reference ID পাওয়া যায়নি।');const r=rs.data();if(r.status!=='active')throw Error('এই Reference ID বন্ধ রয়েছে।');const email=currentUser.email||'';const displayName=currentUser.displayName||r.name||'';if(ws.exists()){const w=ws.data();if(w.refCode===code&&w.email===email&&r.boundUid===currentUser.uid){profileData=us.exists()?us.data():{uid:currentUser.uid,email,displayName,role:'worker',status:'active',refCode:code};return}throw Error('এই Google অ্যাকাউন্ট বা Reference ID আগে থেকেই অন্য নিবন্ধনে যুক্ত।')}if(us.exists()){const u=us.data();if(u.role!=='worker'||u.status!=='active'||u.email!==email||u.refCode!==code)throw Error('এই Gmail-এর আগের নিবন্ধন তথ্য মেলেনি। সুপার অ্যাডমিনের সাহায্য নিন।');if(r.boundUid&&r.boundUid!==currentUser.uid)throw Error('এই Reference ID অন্য Gmail দিয়ে ব্যবহার করা হয়েছে।');if(!r.boundUid)tx.update(ref,{boundUid:currentUser.uid,boundEmail:email,boundAt:serverTimestamp()});tx.set(worker,{uid:currentUser.uid,email,name:r.name||displayName,phone:r.phone||'',displayName,role:'worker',status:'active',refCode:code,createdAt:serverTimestamp()});profileData=u;return}if(r.boundUid)throw Error('এই Reference ID আগে ব্যবহার করা হয়েছে।');tx.update(ref,{boundUid:currentUser.uid,boundEmail:email,boundAt:serverTimestamp()});const u={uid:currentUser.uid,email,displayName,role:'worker',status:'active',refCode:code,createdAt:serverTimestamp()};tx.set(usr,u);tx.set(worker,{uid:currentUser.uid,email,name:r.name||displayName,phone:r.phone||'',displayName,role:'worker',status:'active',refCode:code,createdAt:serverTimestamp()});profileData=u});const us=await getDoc(usr);expose(currentUser,'worker',us.exists()?us.data():(profileData||{refCode:code}))}catch(x){const detail=x.code==='permission-denied'?'Firestore Rules নিবন্ধনের atomic claim অনুমোদন করেনি। Rules-এ references update-এর affectedKeys শর্ত মিলিয়ে নিন। ':'';say(detail+(x.message||'নিবন্ধন করা যায়নি'),true)}finally{btn.disabled=false}});
-await setPersistence(auth,browserLocalPersistence);await getRedirectResult(auth);
-onAuthStateChanged(auth,async user=>{if(!user){hideApp();say('আপনার অনুমোদিত Google অ্যাকাউন্ট দিয়ে লগইন করুন।');button.disabled=false;return}button.disabled=true;say('অনুমতি যাচাই হচ্ছে…');try{const us=await getDoc(doc(db,'users',user.uid));if(user.uid===ADMIN_UID){if(!us.exists()||us.data().role!=='superAdmin'||us.data().status!=='active')throw Error('সুপার অ্যাডমিনের Firestore users ডকুমেন্টে role=superAdmin এবং status=active থাকতে হবে।');expose(user,'superAdmin',us.data());return}if(us.exists()&&us.data().role==='worker'&&us.data().status==='active'){const workerSnap=await getDoc(doc(db,'workers',user.uid));if(workerSnap.exists()&&workerSnap.data().status==='active'&&workerSnap.data().refCode===us.data().refCode){expose(user,'worker',{...us.data(),name:workerSnap.data().name});return}currentUser=user;gate.hidden=false;shell.hidden=true;accountBar.hidden=true;$('workerRefClaim').hidden=false;say('আপনার শ্রমিক প্রোফাইল অসম্পূর্ণ। একই Reference ID দিয়ে পুনরায় যাচাই করে প্রোফাইল সম্পূর্ণ করুন।');return}currentUser=user;gate.hidden=false;shell.hidden=true;accountBar.hidden=true;$('workerRefClaim').hidden=false;say('প্রথমবার প্রবেশের জন্য সুপার অ্যাডমিনের দেওয়া Reference ID লিখুন।')}catch(e){hideApp();say(e.message||'অনুমতি যাচাই ব্যর্থ হয়েছে',true)}finally{button.disabled=false}},e=>{hideApp();say('Firebase সংযোগ সমস্যা: '+e.message,true);button.disabled=false});
+
+// Ledger synchronization. Cloud documents are authoritative after sign-in.
+let stops=[], ready=false, baseline=null, cloud={}, pending=Promise.resolve(), session=0;
+const copy=x=>JSON.parse(JSON.stringify(x));
+const status=document.createElement('div'); status.id='ledgerSyncStatus'; status.style.cssText='padding:8px;font-size:12px;text-align:center;background:#fff7ed;color:#9a3412';
+function syncStatus(t){status.textContent=t; const host=document.getElementById('appShell'); if(host&&!status.isConnected)host.prepend(status);}
+function stopLedger(){session++;stops.forEach(f=>f());stops=[];ready=false;baseline=null;cloud={};window.invelopeLedgerChanged=null;}
+const ledger=()=>workerLedger;
+const persist=()=>{localStorage.setItem(WORKER_STORAGE_KEY,JSON.stringify(ledger()));};
+const refreshLedger=()=>{renderWorkerSelect();renderWorkerReport();renderOwnerDashboard();};
+function workerUid(w){return w?.authUid||'';}
+function clean(x){return JSON.parse(JSON.stringify(x));}
+function changed(a,b){return JSON.stringify(a)!==JSON.stringify(b);}
+function indexRows(rows){return new Map(rows.map(x=>[x.id,x]));}
+function startLedger(user,role){
+ stopLedger();const token=session, admin=role==='superAdmin', uid=user.uid;
+ syncStatus('অনলাইন হিসাব লোড হচ্ছে…');
+ const cols=['workers','entries','payments','dayLocks']; let loaded=new Set();
+ const receive=(name,snap)=>{
+  if(token!==session)return;
+  cloud[name]=snap.docs.map(d=>({id:d.id,...d.data()}));loaded.add(name);
+  if(loaded.size!==cols.length)return;
+  const l=ledger();
+  // Preserve unlinked local records for the administrator; never expose them to workers.
+  const oldWorkers=admin?l.workers.filter(w=>!w.authUid):[];
+  const oldIds=new Set(oldWorkers.map(w=>w.id));
+  const oldEntries=admin?l.entries.filter(e=>oldIds.has(e.workerId)):[];
+  const oldPayments=admin?l.payments.filter(e=>oldIds.has(e.workerId)):[];
+  const oldLocks=admin?(l.lockedDays||[]).filter(k=>oldIds.has(k.split('|')[0])):[];
+  const ws=cloud.workers.map(w=>({...w,id:'w_'+w.id,authUid:w.id}));
+  const ids=new Set(ws.map(w=>w.authUid));
+  l.workers=[...oldWorkers,...ws];
+  l.entries=[...oldEntries,...cloud.entries.filter(e=>ids.has(e.workerUid)).map(e=>({...e,workerId:'w_'+e.workerUid}))];
+  l.payments=[...oldPayments,...cloud.payments.filter(e=>ids.has(e.workerUid)).map(e=>({...e,workerId:'w_'+e.workerUid}))];
+  l.lockedDays=[...oldLocks,...cloud.dayLocks.filter(e=>ids.has(e.workerUid)&&e.locked).map(e=>'w_'+e.workerUid+'|'+e.date)];
+  persist();baseline=copy(l);ready=true;
+  window.invelopeLedgerChanged=queueChanges;
+  refreshLedger();if(!admin){$('workerSelect').value='w_'+uid;renderWorkerReport();}
+  syncStatus('অনলাইন সিঙ্ক চালু আছে');
+ };
+ for(const name of cols){
+  const q=admin?collection(db,name):(name==='workers'?doc(db,'workers',uid):query(collection(db,name),where('workerUid','==',uid)));
+  stops.push(onSnapshot(q,s=>{if(s.metadata.hasPendingWrites)return; pending.then(()=>{if(token!==session)return;if(name==='workers'&&!admin){receive(name,{docs:s.exists()?[s]:[]});}else receive(name,s);});},e=>{if(token===session){ready=false;syncStatus('সিঙ্ক হয়নি: '+e.message);}}));
+ }
+ function queueChanges(l){
+  if(!ready||token!==session||!baseline)return;
+  const before=baseline, after=copy(l);baseline=after;
+  pending=pending.catch(()=>{}).then(async()=>{
+   if(token!==session)return;
+   const wm=new Map(after.workers.map(w=>[w.id,w]));
+   for(const name of ['entries','payments']){
+    const prev=indexRows(before[name]), next=indexRows(after[name]);
+    for(const [id,row] of next){
+     if(!changed(prev.get(id),row))continue;
+     const w=wm.get(row.workerId), target=workerUid(w);
+     if(!target)continue;
+     if(name==='payments'&&!admin)continue;
+     const ref=doc(db,name,id), data={...row,workerUid:target};delete data.id;delete data.workerId;
+     if(name==='entries'){
+      if(!prev.has(id)){if(admin)continue;data.locked=false;data.createdAt=serverTimestamp();}
+      else {delete data.createdAt;delete data.locked;delete data.workerUid;}
+     }
+     await setDoc(ref,data,{merge:true});
+    }
+    for(const [id,row] of prev){if(next.has(id))continue;const w=before.workers.find(x=>x.id===row.workerId);if(!workerUid(w))continue;if(name==='entries'&&!admin)continue;if(name==='payments'&&!admin)continue;await deleteDoc(doc(db,name,id));}
+   }
+   if(admin){
+    for(const w of after.workers){const old=before.workers.find(x=>x.id===w.id);if(w.authUid&&old&&changed(w.manualAdvanceAmount,old.manualAdvanceAmount))await setDoc(doc(db,'workers',w.authUid),{manualAdvanceAmount:Number(w.manualAdvanceAmount)||0},{merge:true});}
+    const a=new Set(before.lockedDays||[]),b=new Set(after.lockedDays||[]);
+    for(const key of new Set([...a,...b])){if(a.has(key)===b.has(key))continue;const [wid,date]=key.split('|'),w=wm.get(wid);if(!w?.authUid)continue;await setDoc(doc(db,'dayLocks',w.authUid+'_'+date),{workerUid:w.authUid,date,locked:b.has(key)});}
+   }
+   syncStatus('অনলাইন সিঙ্ক সম্পন্ন');
+  }).catch(e=>{syncStatus('সিঙ্ক ব্যর্থ; স্থানীয় কপি আছে। '+e.message);});
+ }
+}
+window.addEventListener('invelope-auth-ready',e=>startLedger(auth.currentUser,e.detail.role));
+// Avoid presenting unsupported cloud operations as successful.
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-delete-entry], #saveWorkBtn');if(!b||!ready)return;
+ const u=window.invelopeSignedInUser;
+ if((b.matches('[data-delete-entry]')&&u?.role==='worker') || (b.id==='saveWorkBtn'&&u?.role==='superAdmin'&&selectedWorker()?.authUid)){
+  e.preventDefault();e.stopImmediatePropagation();showToast('এই পরিবর্তনটি বর্তমান Firebase নিয়মে অনলাইনে অনুমোদিত নয়।');
+ }
+},true);
+
+try { await setPersistence(auth,browserLocalPersistence); await getRedirectResult(auth); } catch(e) { console.warn('Auth initialization',e); }
+onAuthStateChanged(auth,async user=>{if(!user){hideApp();say('আপনার অনুমোদিত Google অ্যাকাউন্ট দিয়ে লগইন করুন।');button.disabled=false;return}button.disabled=true;say('অনুমতি যাচাই হচ্ছে…');try{const us=await getDoc(doc(db,'users',user.uid));if(user.uid===ADMIN_UID){if(!us.exists()||us.data().role!=='superAdmin'||us.data().status!=='active')throw Error('সুপার অ্যাডমিনের Firestore users ডকুমেন্টে role=superAdmin এবং status=active থাকতে হবে।');expose(user,'superAdmin',us.data());return}if(us.exists()&&us.data().role==='worker'&&us.data().status==='active'){const workerSnap=await getDoc(doc(db,'workers',user.uid));if(workerSnap.exists()&&workerSnap.data().status==='active'&&workerSnap.data().refCode===us.data().refCode){expose(user,'worker',{...us.data(),name:workerSnap.data().name});return}document.getElementById('authLoading')?.remove();currentUser=user;gate.hidden=false;shell.hidden=true;accountBar.hidden=true;$('workerRefClaim').hidden=false;say('আপনার শ্রমিক প্রোফাইল অসম্পূর্ণ। একই Reference ID দিয়ে পুনরায় যাচাই করে প্রোফাইল সম্পূর্ণ করুন।');return}document.getElementById('authLoading')?.remove();currentUser=user;gate.hidden=false;shell.hidden=true;accountBar.hidden=true;$('workerRefClaim').hidden=false;say('প্রথমবার প্রবেশের জন্য সুপার অ্যাডমিনের দেওয়া Reference ID লিখুন।')}catch(e){hideApp();say(e.message||'অনুমতি যাচাই ব্যর্থ হয়েছে',true)}finally{button.disabled=false}},e=>{hideApp();say('Firebase সংযোগ সমস্যা: '+e.message,true);button.disabled=false});
 </script>
 
+<script>setTimeout(function(){var el=document.getElementById('authLoading');if(el){el.textContent='সংযোগ যাচাই হচ্ছে। ইন্টারনেট পরীক্ষা করে আবার চেষ্টা করুন।';var b=document.createElement('button');b.textContent='আবার চেষ্টা করুন';b.style.cssText='position:absolute;top:58%;left:50%;transform:translateX(-50%);padding:10px;border-radius:8px;background:white;color:#0f172a';b.onclick=function(){location.reload()};el.appendChild(b)}},15000);</script>
 </body>
 </html>
