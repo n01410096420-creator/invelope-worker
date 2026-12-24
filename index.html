@@ -98,9 +98,9 @@
 
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#111827">
-</head>
+<style>.auth-spinner{width:32px;height:32px;border:3px solid #ffffff55;border-top-color:white;border-radius:50%;animation:authSpin .8s linear infinite}@keyframes authSpin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.auth-spinner{animation:none}}</style></head>
 <body class="min-h-screen flex flex-col pb-12">
-<div id="authLoading" role="status" style="position:fixed;inset:0;z-index:10001;display:grid;place-items:center;background:#0f172a;color:white;font:16px sans-serif">সংযোগ যাচাই হচ্ছে…</div>
+<div id="authLoading" role="status" style="position:fixed;inset:0;z-index:10001;display:grid;place-items:center;background:#0f172a;color:white;font:16px sans-serif" aria-label="লোড হচ্ছে"><span class="auth-spinner"></span></div>
 <section id="authGate" hidden aria-label="Google লগইন">
   <div class="auth-card">
     <h1>ইনভেলাপস শ্রমিক লেজার</h1>
@@ -1880,7 +1880,7 @@ $('claimReferenceBtn').addEventListener('click',async()=>{if(!currentUser)return
 let stops=[], ready=false, baseline=null, cloud={}, pending=Promise.resolve(), session=0;
 const copy=x=>JSON.parse(JSON.stringify(x));
 const status=document.createElement('div'); status.id='ledgerSyncStatus'; status.style.cssText='padding:8px;font-size:12px;text-align:center;background:#fff7ed;color:#9a3412';
-function syncStatus(t){status.textContent=t; const host=document.getElementById('appShell'); if(host&&!status.isConnected)host.prepend(status);}
+function syncStatus(t){status.textContent=t; const host=document.getElementById('appShell'); const normal=t==='অনলাইন সিঙ্ক চালু আছে'||t==='অনলাইন সিঙ্ক সম্পন্ন'||t==='অনলাইন হিসাব লোড হচ্ছে…'; status.hidden=normal; status.style.display=normal?'none':''; if(host&&!status.isConnected)host.prepend(status);}
 function stopLedger(){session++;stops.forEach(f=>f());stops=[];ready=false;baseline=null;cloud={};window.invelopeLedgerChanged=null;}
 const ledger=()=>workerLedger;
 const persist=()=>{localStorage.setItem(WORKER_STORAGE_KEY,JSON.stringify(ledger()));};
@@ -1964,7 +1964,7 @@ try { await setPersistence(auth,browserLocalPersistence); await getRedirectResul
 onAuthStateChanged(auth,async user=>{if(!user){hideApp();say('আপনার অনুমোদিত Google অ্যাকাউন্ট দিয়ে লগইন করুন।');button.disabled=false;return}button.disabled=true;say('অনুমতি যাচাই হচ্ছে…');try{const us=await getDoc(doc(db,'users',user.uid));if(user.uid===ADMIN_UID){if(!us.exists()||us.data().role!=='superAdmin'||us.data().status!=='active')throw Error('সুপার অ্যাডমিনের Firestore users ডকুমেন্টে role=superAdmin এবং status=active থাকতে হবে।');expose(user,'superAdmin',us.data());return}if(us.exists()&&us.data().role==='worker'&&us.data().status==='active'){const workerSnap=await getDoc(doc(db,'workers',user.uid));if(workerSnap.exists()&&workerSnap.data().status==='active'&&workerSnap.data().refCode===us.data().refCode){expose(user,'worker',{...us.data(),name:workerSnap.data().name});return}document.getElementById('authLoading')?.remove();currentUser=user;gate.hidden=false;shell.hidden=true;accountBar.hidden=true;$('workerRefClaim').hidden=false;say('আপনার শ্রমিক প্রোফাইল অসম্পূর্ণ। একই Reference ID দিয়ে পুনরায় যাচাই করে প্রোফাইল সম্পূর্ণ করুন।');return}document.getElementById('authLoading')?.remove();currentUser=user;gate.hidden=false;shell.hidden=true;accountBar.hidden=true;$('workerRefClaim').hidden=false;say('প্রথমবার প্রবেশের জন্য সুপার অ্যাডমিনের দেওয়া Reference ID লিখুন।')}catch(e){hideApp();say(e.message||'অনুমতি যাচাই ব্যর্থ হয়েছে',true)}finally{button.disabled=false}},e=>{hideApp();say('Firebase সংযোগ সমস্যা: '+e.message,true);button.disabled=false});
 </script>
 
-<script>setTimeout(function(){var el=document.getElementById('authLoading');if(el){el.textContent='সংযোগ যাচাই হচ্ছে। ইন্টারনেট পরীক্ষা করে আবার চেষ্টা করুন।';var b=document.createElement('button');b.textContent='আবার চেষ্টা করুন';b.style.cssText='position:absolute;top:58%;left:50%;transform:translateX(-50%);padding:10px;border-radius:8px;background:white;color:#0f172a';b.onclick=function(){location.reload()};el.appendChild(b)}},15000);</script>
+<script>setTimeout(function(){var el=document.getElementById("authLoading");if(el){var b=document.createElement("button");b.textContent="আবার চেষ্টা করুন";b.style.cssText="position:absolute;top:58%;left:50%;transform:translateX(-50%);padding:10px;border-radius:8px;background:white;color:#0f172a";b.onclick=function(){location.reload()};el.appendChild(b)}},15000);</script>
 
 <style>
 .profile-nav #ownerDashboardNavBtn{width:100%;min-height:54px;border:1px solid #cbd5e1;border-radius:13px;background:white;color:#334155;font-weight:800}.profile-nav #ownerDashboardNavBtn.hidden{display:none!important}.profile-nav #ownerDashboardNavBtn span{display:block;font-size:18px}.profile-nav #ownerDashboardNavBtn.active{background:#0f766e;color:white} #ledgerLogoProfile{cursor:pointer;border:0;background:none;padding:0;display:inline-flex;align-items:center}

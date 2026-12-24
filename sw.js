@@ -1,4 +1,4 @@
-const CACHE = "invelope-shell-v1";
+const CACHE = "invelope-shell-v2";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", event => { event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL))); });
 self.addEventListener("activate", event => { event.waitUntil(self.clients.claim()); });
