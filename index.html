@@ -1963,5 +1963,49 @@ onAuthStateChanged(auth,async user=>{if(!user){hideApp();say('আপনার �
 </script>
 
 <script>setTimeout(function(){var el=document.getElementById('authLoading');if(el){el.textContent='সংযোগ যাচাই হচ্ছে। ইন্টারনেট পরীক্ষা করে আবার চেষ্টা করুন।';var b=document.createElement('button');b.textContent='আবার চেষ্টা করুন';b.style.cssText='position:absolute;top:58%;left:50%;transform:translateX(-50%);padding:10px;border-radius:8px;background:white;color:#0f172a';b.onclick=function(){location.reload()};el.appendChild(b)}},15000);</script>
+
+<style>
+#ledgerLogoProfile{cursor:pointer;border:0;background:none;padding:0;display:inline-flex;align-items:center}
+#workerDeleteMenu{position:fixed;z-index:100000;left:50%;top:50%;transform:translate(-50%,-50%);background:white;color:#172033;padding:18px;border-radius:16px;box-shadow:0 8px 40px #0005;min-width:230px}
+#workerDeleteMenu button{padding:9px 14px;border-radius:9px;margin:5px;border:1px solid #ddd}
+</style>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const logo=document.querySelector('.app-brand-logo');
+if(logo){const b=document.createElement('button');b.id='ledgerLogoProfile';b.type='button';b.setAttribute('aria-label','প্রোফাইল');logo.parentNode.insertBefore(b,logo);b.appendChild(logo);b.addEventListener('click',()=>document.querySelector('[data-module-btn="profile"]')?.click());}
+const nav=document.querySelector('.profile-nav'), owner=$('ownerDashboardNavBtn');
+if(nav&&owner){nav.appendChild(owner);}
+let timer=null,startX=0,startY=0,held=false,menu=null;
+function close(){if(menu){menu.remove();menu=null;}}
+function open(row){
+ if(!['superadmin','owner'].includes($('appRoleSelect')?.value))return;
+ close();held=true;
+ menu=document.createElement('div');menu.id='workerDeleteMenu';menu.setAttribute('role','dialog');
+ const name=row.querySelector('b')?.textContent||'শ্রমিক';
+ const label=document.createElement('p');label.textContent=name+' — কী করবেন?';menu.appendChild(label);
+ const del=document.createElement('button');del.textContent='ডিলিট';del.style.color='#b91c1c';
+ const cancel=document.createElement('button');cancel.textContent='বাতিল';
+ menu.append(del,cancel);document.body.appendChild(menu);
+ cancel.onclick=close;del.onclick=()=>{const id=row.dataset.ownerWorker;close();const sel=$('workerSelect');if(!sel||!Array.from(sel.options).some(o=>o.value===id))return;sel.value=id;sel.dispatchEvent(new Event('change',{bubbles:true}));$('deleteWorkerBtn')?.click();};
+}
+const rows=$('ownerWorkerRows');
+if(rows){
+ rows.addEventListener('pointerdown',e=>{const row=e.target.closest('[data-owner-worker]');if(!row)return;held=false;startX=e.clientX;startY=e.clientY;clearTimeout(timer);timer=setTimeout(()=>open(row),650);});
+ const stop=()=>clearTimeout(timer);
+ rows.addEventListener('pointerup',stop);rows.addEventListener('pointercancel',stop);rows.addEventListener('pointerleave',stop);
+ rows.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-startX,e.clientY-startY)>12)stop();});
+ rows.addEventListener('contextmenu',e=>{const row=e.target.closest('[data-owner-worker]');if(row){e.preventDefault();open(row);}});
+ rows.addEventListener('click',e=>{if(held){e.preventDefault();e.stopImmediatePropagation();held=false;}},true);
+}
+// Save the active module and scroll position in this tab, then restore after login.
+const key='invelope_view_position_v1';let restored=false;
+function save(){if(!restored||$('appShell')?.hidden)return;const active=document.querySelector('[data-module-btn].active');if(!active)return;try{sessionStorage.setItem(key,JSON.stringify({module:active.dataset.moduleBtn,y:window.scrollY}));}catch(e){}}
+function restore(){const shell=$('appShell');if(restored||!shell||shell.hidden)return;restored=true;try{const p=JSON.parse(sessionStorage.getItem(key)||'null');if(!p)return;const btn=Array.from(document.querySelectorAll('[data-module-btn]')).find(b=>b.dataset.moduleBtn===p.module&&!b.classList.contains('hidden'));if(btn){btn.click();requestAnimationFrame(()=>requestAnimationFrame(()=>window.scrollTo(0,Number(p.y)||0)));}}catch(e){}}
+window.addEventListener('scroll',save,{passive:true});document.addEventListener('click',()=>setTimeout(save,100));window.addEventListener('pagehide',save);
+const shell=$('appShell');if(shell){new MutationObserver(restore).observe(shell,{attributes:true,attributeFilter:['hidden']});restore();}
+})();
+</script>
+
 </body>
 </html>
