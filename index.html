@@ -91,7 +91,7 @@
   #googleLoginBtn{width:100%;min-height:50px;border:0;border-radius:12px;background:#0f766e;color:#fff;font-weight:800;font-size:16px;cursor:pointer}
   #googleLoginBtn:disabled{opacity:.6;cursor:wait}
   #authMessage{min-height:24px;font-size:13px;color:#b91c1c;margin-top:12px;overflow-wrap:anywhere}
-  #authAccountBar{position:fixed;right:10px;bottom:10px;top:auto;z-index:9999;display:flex;align-items:center;gap:8px;max-width:calc(100% - 20px);padding:6px 9px;background:#0f172add;color:#fff;border-radius:999px;font:12px sans-serif}
+  #authAccountBar{position:fixed;right:10px;bottom:10px;top:auto;z-index:9999;display:flex;align-items:center;gap:8px;max-width:calc(100% - 20px);padding:3px 6px;background:#0f172add;color:#fff;border-radius:8px;font:10px sans-serif}
   #authAccountEmail{max-width:48vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #authLogoutBtn{border:1px solid #ffffff80;background:transparent;color:#fff;border-radius:999px;padding:5px 9px;font-size:11px;font-weight:700}
 </style>
@@ -118,17 +118,7 @@
 </div>
 <div id="appShell" hidden>
 <div id="firebaseDataWarning" hidden class="max-w-3xl mx-auto w-full px-3 pt-2"><div class="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900"><b>ডেটা সিঙ্ক সতর্কতা:</b> এই সংস্করণে Google পরিচয় ও Reference ID Firebase-এ যাচাই হয়, কিন্তু পুরোনো দৈনিক কাজ/পেমেন্টের Local Storage হিসাব এখনো Firestore-এ সিঙ্ক হয়নি। এই ডিভাইসের পুরোনো হিসাব অন্য ডিভাইসে দেখা যাবে না। পূর্ণ হিসাব-সিঙ্ক ও worker UID isolation পরীক্ষা না হওয়া পর্যন্ত এটিকে চূড়ান্ত বহু-শ্রমিক production সংস্করণ হিসেবে ব্যবহার করবেন না।</div></div>
-<section id="firebaseSuperAdminPanel" hidden class="max-w-3xl mx-auto w-full px-3 pt-3">
- <div class="rounded-2xl border border-violet-200 bg-white p-3 shadow-sm space-y-3">
-  <div class="flex items-center justify-between"><h2 class="font-extrabold text-violet-900">সুপার অ্যাডমিন · Reference ID</h2><span id="firebaseSyncState" class="text-[10px] text-slate-500">Firebase সংযুক্ত</span></div>
-  <form id="firebaseRefCreateForm" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-   <input id="firebaseRefName" required maxlength="80" placeholder="শ্রমিকের নাম" class="rounded-lg border p-2 text-sm">
-   <input id="firebaseRefPhone" maxlength="20" placeholder="মোবাইল নম্বর" class="rounded-lg border p-2 text-sm">
-   <button class="rounded-lg bg-violet-700 text-white p-2 text-sm font-bold sm:col-span-2">নতুন Reference ID তৈরি</button>
-  </form>
-  <div id="firebaseRefList" class="space-y-2 text-xs">তালিকা লোড হচ্ছে…</div>
- </div>
-</section>
+
 
 
     <!-- Header Section -->
@@ -341,7 +331,18 @@
 
         <section id="ownerDashboard" data-module="owner" class="hidden rounded-2xl border border-violet-200 bg-white shadow-sm overflow-hidden">
             <div class="bg-violet-800 p-3.5 text-white"><h2 class="text-base font-extrabold">সুপার অ্যাডমিন ড্যাশবোর্ড</h2><p class="text-xs text-violet-100">সব শ্রমিকের কাজ ও মজুরির সারসংক্ষেপ</p></div>
-            <div class="p-3.5 space-y-3"><div id="superAdminWorkerManager" class="rounded-xl border border-violet-200 bg-violet-50 p-3 space-y-2"><h3 class="text-sm font-extrabold text-violet-900">শ্রমিক যোগ / বাদ</h3><label for="workerNameInput" class="block text-xs font-bold text-violet-800">নতুন শ্রমিকের নাম</label><div class="flex gap-2"><input id="workerNameInput" type="text" maxlength="70" placeholder="নাম লিখুন" class="min-w-0 flex-1 rounded-xl border border-violet-200 bg-white px-3 py-2.5 text-sm"><button id="addWorkerBtn" type="button" class="shrink-0 rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-bold text-white">+ যোগ করুন</button></div><button id="superAdminDeleteWorkerBtn" type="button" class="hidden rounded-xl border border-red-200 bg-white px-3 py-2 text-xs font-bold text-red-600">নির্বাচিত শ্রমিক বাদ দিন</button></div><div class="grid grid-cols-3 gap-2 text-center"><div class="rounded-xl bg-slate-50 p-2"><small class="text-[10px]">মোট শ্রমিক</small><b id="ownerWorkerCount" class="block text-lg">০</b></div><div class="rounded-xl bg-emerald-50 p-2"><small class="text-[10px]">মোট মজুরি</small><b id="ownerGross" class="block text-sm text-emerald-700">০ ৳</b></div><div class="rounded-xl bg-rose-50 p-2"><small class="text-[10px]">মোট বাকি</small><b id="ownerDue" class="block text-sm text-rose-700">০ ৳</b></div></div><div id="ownerWorkerRows" class="space-y-2"></div><div class="border-t pt-3"><h3 class="mb-2 text-xs font-extrabold">সাম্প্রতিক সব কাজের এন্ট্রি</h3><div id="ownerRecentEntries" class="space-y-2"></div></div><div id="ownerRateSettingsMount" class="border-t pt-3"></div></div>
+            <section id="firebaseSuperAdminPanel" hidden class="max-w-3xl mx-auto w-full px-3 pt-3">
+ <div class="rounded-2xl border border-violet-200 bg-white p-3 shadow-sm space-y-3">
+  <div class="flex items-center justify-between"><h2 class="font-extrabold text-violet-900">সুপার অ্যাডমিন · Reference ID</h2><span id="firebaseSyncState" class="text-[10px] text-slate-500">Firebase সংযুক্ত</span></div>
+  <form id="firebaseRefCreateForm" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+   <input id="firebaseRefName" required maxlength="80" placeholder="শ্রমিকের নাম" class="rounded-lg border p-2 text-sm">
+   <input id="firebaseRefPhone" maxlength="20" placeholder="মোবাইল নম্বর" class="rounded-lg border p-2 text-sm">
+   <button class="rounded-lg bg-violet-700 text-white p-2 text-sm font-bold sm:col-span-2">নতুন Reference ID তৈরি</button>
+  </form>
+  <div id="firebaseRefList" class="space-y-2 text-xs">তালিকা লোড হচ্ছে…</div>
+ </div>
+</section>
+<div class="p-3.5 space-y-3"><div id="superAdminWorkerManager" class="rounded-xl border border-violet-200 bg-violet-50 p-3 space-y-2"><h3 class="text-sm font-extrabold text-violet-900">শ্রমিক যোগ / বাদ</h3><label for="workerNameInput" class="block text-xs font-bold text-violet-800">নতুন শ্রমিকের নাম</label><div class="flex gap-2"><input id="workerNameInput" type="text" maxlength="70" placeholder="নাম লিখুন" class="min-w-0 flex-1 rounded-xl border border-violet-200 bg-white px-3 py-2.5 text-sm"><button id="addWorkerBtn" type="button" class="shrink-0 rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-bold text-white">+ যোগ করুন</button></div><button id="superAdminDeleteWorkerBtn" type="button" class="hidden rounded-xl border border-red-200 bg-white px-3 py-2 text-xs font-bold text-red-600">নির্বাচিত শ্রমিক বাদ দিন</button></div><div class="grid grid-cols-3 gap-2 text-center"><div class="rounded-xl bg-slate-50 p-2"><small class="text-[10px]">মোট শ্রমিক</small><b id="ownerWorkerCount" class="block text-lg">০</b></div><div class="rounded-xl bg-emerald-50 p-2"><small class="text-[10px]">মোট মজুরি</small><b id="ownerGross" class="block text-sm text-emerald-700">০ ৳</b></div><div class="rounded-xl bg-rose-50 p-2"><small class="text-[10px]">মোট বাকি</small><b id="ownerDue" class="block text-sm text-rose-700">০ ৳</b></div></div><div id="ownerWorkerRows" class="space-y-2"></div><div class="border-t pt-3"><h3 class="mb-2 text-xs font-extrabold">সাম্প্রতিক সব কাজের এন্ট্রি</h3><div id="ownerRecentEntries" class="space-y-2"></div></div><div id="ownerRateSettingsMount" class="border-t pt-3"></div></div>
         
 <section id="ownerRateSettingsCard" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 sm:p-4">
             <div class="flex items-center justify-between gap-3">
@@ -1721,7 +1722,7 @@
         $('saveProfileBtn').addEventListener('click',()=>{
             const profile={name:$('profileName').value.trim(),mobile:$('profileMobile').value.trim(),address:$('profileAddress').value.trim()};
             if(!profile.name){showToast('নাম লিখুন');return;}
-            localStorage.setItem(profileKey,JSON.stringify(profile));applyRoleView();showToast('প্রোফাইল সেভ হয়েছে');
+            try { const uid=window.invelopeSignedInUser?.uid; localStorage.setItem(uid?profileKey+'_'+uid:profileKey,JSON.stringify(profile)); applyRoleView();showToast('প্রোফাইল সেভ হয়েছে'); } catch(e) { showToast('প্রোফাইল সেভ হয়নি। ব্রাউজারের স্টোরেজ পরীক্ষা করুন।'); }
         });
         // Compress each worker profile photo before saving it in local browser storage.
         const workerPhotoPlaceholder=$('workerPhotoPreview').src;$('workerPhotoPreview').dataset.placeholder=workerPhotoPlaceholder;
@@ -1823,7 +1824,14 @@ function expose(user,role,profile={}){
  window.invelopeSignedInUser={uid:user.uid,email:user.email||'',displayName:user.displayName||'',role,refCode:profile.refCode||''};
  const admin=role==='superAdmin';$('firebaseSuperAdminPanel').hidden=!admin;$('firebaseDataWarning').hidden=admin;
  const roleSelect=$('appRoleSelect');if(roleSelect){roleSelect.value=admin?'superadmin':'worker';roleSelect.disabled=true;roleSelect.closest('section')?.classList.add('hidden');roleSelect.dispatchEvent(new Event('change'));}
- window.dispatchEvent(new CustomEvent('invelope-auth-ready',{detail:window.invelopeSignedInUser}));
+ try {
+    const p=JSON.parse(localStorage.getItem('envelopeWorkerProfile_v1_'+user.uid)||'{}');
+    $('profileName').value=p.name||profile.displayName||user.displayName||'';
+    $('profileMobile').value=p.mobile||'';
+    $('profileAddress').value=p.address||'';
+    $('appRoleSelect').dispatchEvent(new Event('change'));
+  } catch(e) { console.warn('Profile restore failed',e); }
+  window.dispatchEvent(new CustomEvent('invelope-auth-ready',{detail:window.invelopeSignedInUser}));
  if(admin) loadReferences();
 }
 function hideApp(){currentUser=null;currentRole=null;shell.hidden=true;accountBar.hidden=true;gate.hidden=false;$('workerRefClaim').hidden=true;window.invelopeSignedInUser=null;}
