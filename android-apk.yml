@@ -1,1 +1,81 @@
 
+
+name: Build Invelope Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Create Capacitor project
+        run: |
+          cat > package.json <<'EOF'
+          {
+            "name": "invelope-worker",
+            "version": "1.0.0",
+            "private": true,
+            "dependencies": {
+              "@capacitor/core": "^7.4.3",
+              "@capacitor/android": "^7.4.3"
+            },
+            "devDependencies": {
+              "@capacitor/cli": "^7.4.3"
+            }
+          }
+          EOF
+
+          npm install
+
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.invelope.workerledger",
+            "appName": "ইনভেলাপস শ্রমিক লেজার",
+            "webDir": "www",
+            "server": {
+              "androidScheme": "https"
+            }
+          }
+          EOF
+
+          mkdir -p www
+          cp index.html www/
+          cp manifest.webmanifest www/
+          cp sw.js www/
+          cp icon-192.png www/
+          cp icon-512.png www/
+          cp app-logo.png www/
+          cp watermark-logo.png www/
+
+          npx cap add android
+          npx cap sync android
+
+      - name: Build APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Invelope-Worker-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
