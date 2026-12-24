@@ -157,7 +157,7 @@
         </nav>
         <section id="profileModule" data-module="profile" class="hidden bg-white rounded-2xl border border-indigo-200 shadow-sm p-4 space-y-3">
             <div><h2 class="text-base font-extrabold text-slate-900">প্রোফাইল</h2><p class="text-xs text-slate-500">নিজের পরিচিতি সংরক্ষণ করুন</p></div>
-            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+            <div hidden style="display:none!important" class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
                 <label for="profileWorkerSelect" class="block text-xs font-bold text-slate-700">যে শ্রমিকের প্রোফাইল ছবি যোগ করবেন</label>
                 <select id="profileWorkerSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-bold"><option value="">আগে শ্রমিক যোগ করুন</option></select>
                 <div class="flex items-center gap-3">
@@ -178,7 +178,7 @@
             <p id="roleNotice" class="mt-2 rounded-lg bg-amber-50 p-2 text-[10px] leading-relaxed text-amber-800">এখানে নিজের কাজের ধরন বেছে নিন। এই অফলাইন ফাইলে আলাদা অনলাইন লগইন নেই; প্রত্যেক ব্যবহারকারীর ডেটা তার নিজের ডিভাইসে থাকবে।</p>
         </section>
             <button id="saveProfileBtn" class="w-full rounded-xl bg-indigo-700 text-white font-bold py-3 text-sm">প্রোফাইল সেভ করুন</button>
-            <p class="text-[11px] text-slate-500">প্রোফাইল এই ডিভাইসের ব্রাউজারে সংরক্ষিত থাকবে।</p>
+            <p class="text-[11px] text-slate-500">প্রোফাইল সেভ করুন চাপলে নাম, মোবাইল ও ঠিকানা এই ডিভাইসের ব্রাউজারে সেভ হবে; অন্য মোবাইলে সিঙ্ক হবে না।</p>
             <div class="mt-3 rounded-xl border border-amber-200 bg-amber-50/40 p-3 space-y-2">
 <div class="rounded-xl border border-slate-200 p-3 space-y-2">
                     <h3 class="text-sm font-extrabold text-slate-800">অগ্রিম টাকা এন্ট্রি</h3>
@@ -1972,10 +1972,10 @@ onAuthStateChanged(auth,async user=>{if(!user){hideApp();say('আপনার �
 <script>
 (function(){
 const $=id=>document.getElementById(id);
-const logo=document.querySelector('.app-brand-logo');
+const logo=document.querySelector('.app-brand-logo') || document.querySelector('#globalAppHeader img');
 if(logo){const b=document.createElement('button');b.id='ledgerLogoProfile';b.type='button';b.setAttribute('aria-label','প্রোফাইল');logo.parentNode.insertBefore(b,logo);b.appendChild(logo);b.addEventListener('click',()=>document.querySelector('[data-module-btn="profile"]')?.click());}
 const nav=document.querySelector('.profile-nav'), owner=$('ownerDashboardNavBtn');
-if(nav&&owner){nav.appendChild(owner);}
+if(nav&&owner){document.querySelector('.module-nav')?.appendChild(owner); nav.style.display='none';}
 let timer=null,startX=0,startY=0,held=false,menu=null;
 function close(){if(menu){menu.remove();menu=null;}}
 function open(row){
