@@ -96,6 +96,8 @@
   #authLogoutBtn{border:1px solid #ffffff80;background:transparent;color:#fff;border-radius:999px;padding:5px 9px;font-size:11px;font-weight:700}
 </style>
 
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#111827">
 </head>
 <body class="min-h-screen flex flex-col pb-12">
 <div id="authLoading" role="status" style="position:fixed;inset:0;z-index:10001;display:grid;place-items:center;background:#0f172a;color:white;font:16px sans-serif">সংযোগ যাচাই হচ্ছে…</div>
@@ -2019,5 +2021,6 @@ const shell=$('appShell');if(shell){new MutationObserver(restore).observe(shell,
 })();
 </script>
 
+<script>if ("serviceWorker" in navigator) { window.addEventListener("load", function(){ navigator.serviceWorker.register("./sw.js").catch(function(e){console.warn("Service worker",e);}); }); }</script>
 </body>
 </html>
