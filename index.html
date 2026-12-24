@@ -1975,7 +1975,7 @@ const $=id=>document.getElementById(id);
 const logo=document.querySelector('.app-brand-logo') || document.querySelector('#globalAppHeader img');
 if(logo){const b=document.createElement('button');b.id='ledgerLogoProfile';b.type='button';b.setAttribute('aria-label','প্রোফাইল');logo.parentNode.insertBefore(b,logo);b.appendChild(logo);b.addEventListener('click',()=>document.querySelector('[data-module-btn="profile"]')?.click());}
 const nav=document.querySelector('.profile-nav'), owner=$('ownerDashboardNavBtn');
-if(nav&&owner){nav.replaceChildren(owner); nav.style.display='block'; nav.setAttribute('aria-label','সুপার অ্যাডমিন');}
+if(nav&&owner){const profile=nav.querySelector('[data-module-btn="profile"]'); if(profile){profile.hidden=true;profile.style.display='none';nav.replaceChildren(owner,profile);}else{nav.replaceChildren(owner);} nav.style.display='block'; nav.setAttribute('aria-label','সুপার অ্যাডমিন');}
 let timer=null,startX=0,startY=0,held=false,menu=null;
 function close(){if(menu){menu.remove();menu=null;}}
 function open(row){
