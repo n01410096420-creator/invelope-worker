@@ -141,7 +141,7 @@
                     </h1>
                     </div>
                 </div>
-                <div class="flex items-center gap-2 shrink-0"><button id="inAppRefreshBtn" type="button" aria-label="হিসাব রিফ্রেশ" title="হিসাব রিফ্রেশ" class="rounded-lg border border-white/30 bg-white/10 px-2.5 py-2 text-lg font-bold text-white">↻</button><button id="openRateHistoryBtn" type="button" class="bg-emerald-600 hover:bg-emerald-500 border border-emerald-400 rounded-lg px-3 py-2 text-xs font-bold text-white">রেট হিস্ট্রি</button></div>
+                <div class="flex items-center gap-2 shrink-0"><button id="openRateHistoryBtn" type="button" class="bg-emerald-600 hover:bg-emerald-500 border border-emerald-400 rounded-lg px-3 py-2 text-xs font-bold text-white">রেট হিস্ট্রি</button></div>
             </div>
         </div>
     </header>
@@ -1851,13 +1851,6 @@
                 if(typeof picker.showPicker==='function'){try{picker.showPicker();}catch(_){picker.click();}}else picker.click();
             });
         })();
-
-        $('inAppRefreshBtn')?.addEventListener('click',()=>{
-            renderWorkerReport();
-            renderOwnerDashboard();
-            updateWorkWage();
-            showToast('এই অ্যাপের হিসাব আবার দেখানো হয়েছে');
-        });
 
         // Keep the weekly worker selector in sync whenever the main worker list changes.
         const originalRenderWorkerSelect = renderWorkerSelect;
