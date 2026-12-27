@@ -71,6 +71,11 @@ service cloud.firestore {
 
     // A lock document uses ID: {workerUid}_{YYYY-MM-DD}.
     // A missing lock means open; locked == true prevents worker changes.
+    // Older entry documents may not contain a `locked` field. The separate dayLocks collection is authoritative.
+    function entryNotLocked(data) {
+      return !('locked' in data) || data.locked != true;
+    }
+
     function dayIsOpen(workerUid, workDate) {
       let lockId = workerUid + '_' + workDate;
       return !exists(/databases/$(database)/documents/dayLocks/$(lockId))
@@ -174,9 +179,9 @@ service cloud.firestore {
       allow update: if isAdmin()
         || (isWorker()
           && resource.data.workerUid == request.auth.uid
-          && resource.data.locked == false
+          && entryNotLocked(resource.data)
           && request.resource.data.workerUid == resource.data.workerUid
-          && request.resource.data.locked == false
+          && entryNotLocked(request.resource.data)
           && request.resource.data.createdAt == resource.data.createdAt
           && request.resource.data.date is string
           && dayIsOpen(request.auth.uid, resource.data.date)
@@ -187,7 +192,7 @@ service cloud.firestore {
       allow delete: if isAdmin()
         || (isWorker()
           && resource.data.workerUid == request.auth.uid
-          && resource.data.locked == false
+          && entryNotLocked(resource.data)
           && dayIsOpen(request.auth.uid, resource.data.date));
     }
 
