@@ -878,6 +878,27 @@
             console.warn('Saved rate settings could not be loaded:', error);
         }
 
+        // Cloud rate bridge: Firestore is the shared source of truth across all devices.
+        window.getInvelopeRateData = () => JSON.parse(JSON.stringify(ENVELOPE_DATA));
+        window.applyInvelopeRateData = (saved) => {
+            if (!Array.isArray(saved) || saved.length !== ENVELOPE_DATA.length) return false;
+            try {
+                saved.forEach((item, index) => {
+                    if (!item || !Array.isArray(item.rows)) throw new Error('Invalid rate data');
+                    ENVELOPE_DATA[index].rows = JSON.parse(JSON.stringify(item.rows));
+                });
+                localStorage.setItem(RATE_STORAGE_KEY, JSON.stringify(ENVELOPE_DATA));
+                initCategorySelectors();
+                selectCategory(state.categoryIndex);
+                populateRateSettingsCategories();
+                populateWorkCategories();
+                return true;
+            } catch (error) {
+                console.warn('Cloud rate data could not be applied:', error);
+                return false;
+            }
+        };
+
         // App State
         let state = {
             categoryIndex: 0,
@@ -1037,7 +1058,7 @@
             }
         }
 
-        function saveRateSettings() {
+        async function saveRateSettings() {
             const categoryIndex = Number(rateSettingsCategory.value) || 0;
             const category = ENVELOPE_DATA[categoryIndex];
             const size = rateSettingsSize.value.trim();
@@ -1068,6 +1089,10 @@
                 category.rows[savedRowIndex] = { ...category.rows[savedRowIndex], size, rates };
             }
             if (!persistRateSettings()) return;
+            if (typeof window.saveInvelopeRatesToCloud === 'function') {
+                const cloudSaved = await window.saveInvelopeRatesToCloud();
+                if (!cloudSaved) { showToast('রেট এই ফোনে সেভ হয়েছে, কিন্তু অনলাইনে সিঙ্ক হয়নি। ইন্টারনেট/অনুমতি পরীক্ষা করে আবার সেভ করুন।'); return; }
+            }
             if (categoryIndex === state.categoryIndex) {
                 state.selectedRowIndex = savedRowIndex;
                 state.selectedColIndex = 0;
@@ -1122,9 +1147,11 @@
         rateSettingsPanel.addEventListener('click', e => { if (e.target === rateSettingsPanel) closeRateSettings(); });
         document.addEventListener('keydown', e => { if (e.key === 'Escape') { const im=$('appInputModal'); if(im && !im.classList.contains('hidden')) $('appInputCancel').click(); else if (!appConfirmModal.classList.contains('hidden')) closeAppConfirm(); else if (!rateSettingsPanel.classList.contains('hidden')) closeRateSettings(); } });
         document.getElementById('resetRateSettingsBtn').addEventListener('click', () => {
-            showAppConfirm('আপনার সেভ করা সব রেট পরিবর্তন মুছে মূল রেট ফিরিয়ে আনবেন?', () => {
+            showAppConfirm('আপনার সেভ করা সব রেট পরিবর্তন মুছে মূল রেট ফিরিয়ে আনবেন?', async () => {
                 ENVELOPE_DATA.forEach((category, idx) => { category.rows = JSON.parse(JSON.stringify(DEFAULT_ENVELOPE_DATA[idx].rows)); });
-                localStorage.removeItem(RATE_STORAGE_KEY); populateRateSettingsCategories(); selectCategory(state.categoryIndex); showToast('মূল রেট ফিরিয়ে আনা হয়েছে');
+                localStorage.removeItem(RATE_STORAGE_KEY); populateRateSettingsCategories(); selectCategory(state.categoryIndex); populateWorkCategories();
+                if (typeof window.saveInvelopeRatesToCloud === 'function' && !(await window.saveInvelopeRatesToCloud())) { showToast('মূল রেট ফোনে ফিরেছে, কিন্তু অনলাইনে সিঙ্ক হয়নি।'); return; }
+                showToast('মূল রেট ফিরিয়ে আনা হয়েছে');
             }, 'মূল রেট ফিরিয়ে আনবেন?');
         });
 
@@ -1850,6 +1877,14 @@ const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),p
 provider.setCustomParameters({prompt:'select_account'});
 const $=id=>document.getElementById(id),gate=$('authGate'),shell=$('appShell'),button=$('googleLoginBtn'),message=$('authMessage'),accountBar=$('authAccountBar');
 let currentUser=null, currentRole=null;
+let cloudRatesReady=false;
+window.saveInvelopeRatesToCloud = async () => {
+ if(currentRole!=='superAdmin'||!currentUser||typeof window.getInvelopeRateData!=='function') return false;
+ try {
+  await setDoc(doc(db,'rates','current'),{categories:window.getInvelopeRateData(),updatedAt:serverTimestamp(),updatedBy:currentUser.uid},{merge:true});
+  return true;
+ } catch(e) { console.error('Rate cloud save failed',e); return false; }
+};
 function say(t,err=false){message.textContent=t;message.style.color=err?'#b91c1c':'#475569'}
 const popup=window.invelopeAppPopup;
 const appAlert=(text)=>popup?.toast(String(text));
@@ -1921,6 +1956,21 @@ function startLedger(user,role){
   refreshLedger();if(!admin){$('workerSelect').value='w_'+uid;renderWorkerReport();}
   syncStatus('অনলাইন সিঙ্ক চালু আছে');
  };
+ const rateRef=doc(db,'rates','current');
+ stops.push(onSnapshot(rateRef,async snap=>{
+  if(token!==session)return;
+  if(snap.exists()){
+   const data=snap.data();
+   if(Array.isArray(data.categories)&&typeof window.applyInvelopeRateData==='function'){
+    window.applyInvelopeRateData(data.categories);cloudRatesReady=true;
+   }
+  } else if(admin&&!cloudRatesReady) {
+   // One-time migration: seed Firestore from the administrator's existing saved local rates.
+   const ok=await window.saveInvelopeRatesToCloud();
+   if(!ok) syncStatus('রেট অনলাইনে সেভ হয়নি; আবার চেষ্টা করুন');
+   cloudRatesReady=ok;
+  }
+ },e=>{if(token===session)syncStatus('রেট সিঙ্ক হয়নি: '+e.message);}));
  for(const name of cols){
   const q=admin?collection(db,name):(name==='workers'?doc(db,'workers',uid):query(collection(db,name),where('workerUid','==',uid)));
   stops.push(onSnapshot(q,s=>{if(s.metadata.hasPendingWrites)return; pending.then(()=>{if(token!==session)return;if(name==='workers'&&!admin){receive(name,{docs:s.exists()?[s]:[]});}else receive(name,s);});},e=>{if(token===session){ready=false;syncStatus('সিঙ্ক হয়নি: '+e.message);}}));
