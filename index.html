@@ -100,7 +100,7 @@
 <meta name="theme-color" content="#111827">
 <style>.auth-spinner{width:32px;height:32px;border:3px solid #ffffff55;border-top-color:white;border-radius:50%;animation:authSpin .8s linear infinite}@keyframes authSpin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.auth-spinner{animation:none}}</style></head>
 <body class="min-h-screen flex flex-col pb-12">
-<div id="authLoading" role="status" style="position:fixed;inset:0;z-index:10001;display:grid;place-content:center;justify-items:center;gap:12px;background:#f3f4f6;color:#0f172a;font:16px sans-serif" aria-label="লোড হচ্ছে"><img src="./icon-192.png" alt="" style="width:76px;height:76px;object-fit:contain;border-radius:18px"><span style="font-size:13px;font-weight:700">অ্যাপ খুলছে…</span></div>
+<div id="authLoading" role="status" style="position:fixed;inset:0;z-index:10001;display:grid;place-content:center;justify-items:center;gap:12px;background-color:#f3f4f6;background-image:linear-gradient(rgba(243,244,246,.50),rgba(243,244,246,.50)),url(./watermark-logo.png);background-position:center,center;background-size:cover,min(82vw,460px) auto;background-repeat:no-repeat;color:#0f172a;font:16px sans-serif" aria-label="লোড হচ্ছে"><img src="./icon-192.png" alt="" style="width:76px;height:76px;object-fit:contain;border-radius:18px"><span style="font-size:13px;font-weight:700">অ্যাপ খুলছে…</span></div>
 <section id="authGate" hidden aria-label="Google লগইন">
   <div class="auth-card">
     <h1>ইনভেলাপস শ্রমিক লেজার</h1>
@@ -1754,6 +1754,7 @@
             document.querySelectorAll('[data-module]').forEach(el => el.classList.toggle('hidden', el.dataset.module !== name));
             document.querySelectorAll('[data-module-btn]').forEach(btn => btn.classList.toggle('active', btn.dataset.moduleBtn === name));
             if (name === 'owner' && !['owner','superadmin'].includes($('appRoleSelect').value)) { showToast('সুপার অ্যাডমিন শুধু অ্যাডমিন ও সুপার অ্যাডমিনের জন্য'); return; }
+            try { localStorage.setItem('invelope_last_module_v1', name); } catch(e) {}
             if (name === 'weekly') {
                 syncWeeklyWorkerOptions();
                 $('weeklyWorkerSelect').value = $('workerSelect').value;
@@ -1898,6 +1899,7 @@ function expose(user,role,profile={}){
   } catch(e) { console.warn('Profile restore failed',e); }
   const profileSection=document.querySelector('[data-module=profile]'); if(profileSection){accountBar.classList.add('in-profile');profileSection.appendChild(accountBar);}
  window.dispatchEvent(new CustomEvent('invelope-auth-ready',{detail:window.invelopeSignedInUser}));
+ try { const lastModule=localStorage.getItem('invelope_last_module_v1'); if(lastModule && document.querySelector(`[data-module="${lastModule}"]`)) showModule(lastModule); } catch(e) {}
  if(admin) loadReferences();
 }
 function hideApp(){stopLedger();document.getElementById('authLoading')?.remove();currentUser=null;currentRole=null;shell.hidden=true;accountBar.hidden=true;gate.hidden=false;$('workerRefClaim').hidden=true;window.invelopeSignedInUser=null;}
@@ -1912,6 +1914,7 @@ $('claimReferenceBtn').addEventListener('click',async()=>{if(!currentUser)return
 
 // Ledger synchronization. Cloud documents are authoritative after sign-in.
 let stops=[], ready=false, baseline=null, cloud={}, pending=Promise.resolve(), session=0;
+try { if('scrollRestoration' in history) history.scrollRestoration='manual'; window.addEventListener('pagehide',()=>sessionStorage.setItem('invelope_scroll_y_v1',String(window.scrollY))); } catch(e) {}
 const copy=x=>JSON.parse(JSON.stringify(x));
 const status=document.createElement('div'); status.id='ledgerSyncStatus'; status.style.cssText='padding:8px;font-size:12px;text-align:center;background:#fff7ed;color:#9a3412';
 function syncStatus(t){status.textContent=t; const host=document.getElementById('appShell'); const normal=t==='অনলাইন সিঙ্ক চালু আছে'||t==='অনলাইন সিঙ্ক সম্পন্ন'||t==='অনলাইন হিসাব লোড হচ্ছে…'; status.hidden=normal; status.style.display=normal?'none':''; if(host&&!status.isConnected)host.prepend(status);}
@@ -1947,6 +1950,7 @@ function startLedger(user,role){
   persist();baseline=copy(l);ready=true;
   window.invelopeLedgerChanged=queueChanges;
   refreshLedger();if(!admin){$('workerSelect').value='w_'+uid;renderWorkerReport();}
+  try { const savedY=Number(sessionStorage.getItem('invelope_scroll_y_v1')||0); requestAnimationFrame(()=>requestAnimationFrame(()=>window.scrollTo(0,Math.min(savedY,Math.max(0,document.documentElement.scrollHeight-window.innerHeight))))); } catch(e) {}
   syncStatus('অনলাইন সিঙ্ক চালু আছে');
  };
  const rateRef=doc(db,'rates','current');
