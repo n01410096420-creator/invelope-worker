@@ -1820,7 +1820,7 @@
                         saveLedger();renderWorkerReport();renderOwnerDashboard();showToast('কাজের তারিখ পরিবর্তন হয়েছে');
                     },'তারিখ পরিবর্তন নিশ্চিত করুন');
                 },{once:true});
-                picker.addEventListener('blur',cleanup,{once:true});
+                // Keep the native date picker mounted until the user selects or cancels a date.
                 if(typeof picker.showPicker==='function'){try{picker.showPicker();}catch(_){picker.click();}}else picker.click();
             });
         })();
@@ -2028,5 +2028,26 @@ const shell=$('appShell');if(shell){new MutationObserver(restore).observe(shell,
 </script>
 
 <script>if ("serviceWorker" in navigator) { window.addEventListener("load", function(){ navigator.serviceWorker.register("./sw.js").catch(function(e){console.warn("Service worker",e);}); }); }</script>
+
+<script>
+/* Remove the old local-storage caution banner from worker-facing screens only. */
+(function(){
+  const hideLegacyNotice = () => {
+    document.querySelectorAll('p,div,aside,section').forEach(el => {
+      if (el.children.length > 3) return;
+      const t = (el.innerText || '').trim();
+      if (t.length > 40 && (t.includes('গুরুত্বপূর্ণ:') || (t.includes('হিসাব ডাউনলোড') && t.includes('ব্রাউজারের ডাটা')))) {
+        const cls = String(el.className || '');
+        if (/amber|yellow|warning/i.test(cls) || el.querySelector('.bg-amber-50,.bg-yellow-50,[class*="amber"],[class*="yellow"]')) {
+          el.remove();
+        }
+      }
+    });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hideLegacyNotice, {once:true});
+  else hideLegacyNotice();
+  new MutationObserver(hideLegacyNotice).observe(document.documentElement,{childList:true,subtree:true});
+})();
+</script>
 </body>
 </html>
