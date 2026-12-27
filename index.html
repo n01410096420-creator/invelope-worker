@@ -1988,7 +1988,7 @@ function startLedger(user,role){
      }
      await setDoc(ref,data,{merge:true});
     }
-    for(const [id,row] of prev){if(next.has(id))continue;const w=before.workers.find(x=>x.id===row.workerId);if(!workerUid(w))continue;if(name==='entries'&&!admin)continue;if(name==='payments'&&!admin)continue;await deleteDoc(doc(db,name,id));}
+    for(const [id,row] of prev){if(next.has(id))continue;const w=before.workers.find(x=>x.id===row.workerId);if(!workerUid(w))continue;if(name==='payments'&&!admin)continue;await deleteDoc(doc(db,name,id));}
    }
    if(admin){
     for(const w of after.workers){const old=before.workers.find(x=>x.id===w.id);if(w.authUid&&old&&changed(w.manualAdvanceAmount,old.manualAdvanceAmount))await setDoc(doc(db,'workers',w.authUid),{manualAdvanceAmount:Number(w.manualAdvanceAmount)||0},{merge:true});}
