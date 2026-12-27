@@ -100,7 +100,7 @@
 <meta name="theme-color" content="#111827">
 <style>.auth-spinner{width:32px;height:32px;border:3px solid #ffffff55;border-top-color:white;border-radius:50%;animation:authSpin .8s linear infinite}@keyframes authSpin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.auth-spinner{animation:none}}</style></head>
 <body class="min-h-screen flex flex-col pb-12">
-<div id="authLoading" role="status" style="position:fixed;inset:0;z-index:10001;display:grid;place-items:center;background:#0f172a;color:white;font:16px sans-serif" aria-label="লোড হচ্ছে"><span class="auth-spinner"></span></div>
+<div id="authLoading" role="status" style="position:fixed;inset:0;z-index:10001;display:grid;place-content:center;justify-items:center;gap:12px;background:#f3f4f6;color:#0f172a;font:16px sans-serif" aria-label="লোড হচ্ছে"><span class="auth-spinner" style="border-color:#cbd5e1;border-top-color:#0f766e"></span><span style="font-size:13px;font-weight:700">নিরাপদ সংযোগ যাচাই হচ্ছে…</span></div>
 <section id="authGate" hidden aria-label="Google লগইন">
   <div class="auth-card">
     <h1>ইনভেলাপস শ্রমিক লেজার</h1>
@@ -2047,6 +2047,33 @@ const shell=$('appShell');if(shell){new MutationObserver(restore).observe(shell,
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hideLegacyNotice, {once:true});
   else hideLegacyNotice();
   new MutationObserver(hideLegacyNotice).observe(document.documentElement,{childList:true,subtree:true});
+})();
+</script>
+<script>
+/* Remove the legacy yellow local-browser-storage notice even if an older cached page renders it. */
+(function(){
+  const cleanWorkerNotice = () => {
+    document.querySelectorAll('body *').forEach(el => {
+      if (el.children.length > 2) return;
+      const text = (el.textContent || '').replace(/\\s+/g,' ').trim();
+      if (!text || text.length < 35) return;
+      const isLegacy = text.includes('গুরুত্বপূর্ণ:') ||
+        (text.includes('শ্রমিকের হিসাব') && text.includes('ব্রাউজার') && (text.includes('সেভ') || text.includes('সংরক্ষণ')));
+      if (!isLegacy) return;
+      let target = el;
+      for (let i=0; i<4 && target && target !== document.body; i++, target=target.parentElement) {
+        const cls = String(target.className || '');
+        if (/amber|yellow|warning/i.test(cls) || target.matches('.bg-amber-50,.bg-yellow-50,[class*="amber"],[class*="yellow"]')) {
+          target.remove();
+          return;
+        }
+      }
+      el.remove();
+    });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', cleanWorkerNotice, {once:true});
+  else cleanWorkerNotice();
+  new MutationObserver(cleanWorkerNotice).observe(document.documentElement,{childList:true,subtree:true});
 })();
 </script>
 </body>
