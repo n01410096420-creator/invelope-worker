@@ -100,7 +100,7 @@
 <meta name="theme-color" content="#111827">
 <style>.auth-spinner{width:32px;height:32px;border:3px solid #ffffff55;border-top-color:white;border-radius:50%;animation:authSpin .8s linear infinite}@keyframes authSpin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.auth-spinner{animation:none}}</style></head>
 <body class="min-h-screen flex flex-col pb-12">
-<div id="authLoading" role="status" style="position:fixed;inset:0;z-index:10001;display:grid;place-content:center;justify-items:center;gap:12px;background-color:#f3f4f6;background-image:linear-gradient(rgba(243,244,246,.50),rgba(243,244,246,.50)),url(./watermark-logo.png);background-position:center,center;background-size:cover,min(82vw,460px) auto;background-repeat:no-repeat;color:#0f172a;font:16px sans-serif" aria-label="লোড হচ্ছে"><img src="./icon-192.png" alt="" style="width:76px;height:76px;object-fit:contain;border-radius:18px"><span style="font-size:13px;font-weight:700">অ্যাপ খুলছে…</span></div>
+<div id="authLoading" role="status" style="position:fixed;inset:0;z-index:10001;display:grid;place-content:center;justify-items:center;gap:12px;background-color:#f3f4f6;background-image:linear-gradient(rgba(243,244,246,.50),rgba(243,244,246,.50)),url(./watermark-logo.png);background-position:center,center;background-size:cover,min(82vw,460px) auto;background-repeat:no-repeat;color:#0f172a;font:16px sans-serif" aria-label="লোড হচ্ছে"><span style="font-size:13px;font-weight:700">অ্যাপ খুলছে…</span></div>
 <section id="authGate" hidden aria-label="Google লগইন">
   <div class="auth-card">
     <h1>ইনভেলাপস শ্রমিক লেজার</h1>
@@ -1738,7 +1738,7 @@
         $('deleteWorkerBtn').addEventListener('click',()=>{if(!['owner','superadmin'].includes($('appRoleSelect').value)){showToast('শুধু অ্যাডমিন ও সুপার অ্যাডমিন শ্রমিক বাদ দিতে পারবেন');return;}const w=selectedWorker(); if(!w)return; showAppConfirm(`${w.name}-এর সব কাজ ও টাকা লেনদেনের হিসাব মুছে যাবে। নিশ্চিত?`,()=>{workerLedger.workers=workerLedger.workers.filter(x=>x.id!==w.id);workerLedger.entries=workerLedger.entries.filter(x=>x.workerId!==w.id);workerLedger.payments=workerLedger.payments.filter(x=>x.workerId!==w.id);saveLedger();renderWorkerSelect();renderOwnerDashboard();showToast('শ্রমিকের হিসাব মুছে গেছে');},'শ্রমিক বাদ দিন');});
         $('workCategory').addEventListener('change',populateWorkChoices); $('workSize').addEventListener('change',populateWorkStyles); $('workStyle').addEventListener('change',updateWorkWage); $('workQty').addEventListener('input',updateWorkWage); $('workExtraRate').addEventListener('input',updateWorkWage); $('workerSelect').addEventListener('change',updateWorkWage);
         $('saveWorkBtn').addEventListener('click',()=>{const w=selectedWorker(),q=currentWorkQuote(); if(!w||!q.rate||q.qty<=0){showToast('শ্রমিক, সঠিক পরিমাণ ও রেট নির্বাচন করুন');return;} const date=$('workDate').value||todayISO(); if((workerLedger.lockedDays||[]).includes(`${w.id}|${date}`)){showToast('এই দিনের হিসাব মহাজন লক করেছেন; নতুন কাজ যোগ করা যাবে না');return;} const category=q.cat.name, size=q.row.size, style=q.cat.columns[q.xi]; const existing=workerLedger.entries.find(x=>x.workerId===w.id&&x.date===date&&x.category===category&&x.size===size&&x.style===style&&Number(x.rate)===Number(q.rate)&&Number(x.extraRate||0)===q.extraRate); if(existing){existing.qty=toNumber(existing.qty)+q.qty;existing.wage=toNumber(existing.wage)+q.wage;existing.createdAt=Date.now();}else{workerLedger.entries.push({id:'e'+Date.now()+Math.random().toString(16).slice(2,6),workerId:w.id,date,category,size,style,qty:q.qty,rate:q.rate,extraRate:q.extraRate,wage:q.wage,note:'',createdAt:Date.now()});} $('workExtraRate').value='0';saveLedger();renderWorkerReport();renderOwnerDashboard();showToast(existing?'একই দিনের একই মালের পরিমাণ ও মজুরি যোগ হয়েছে':'কাজের হিসাব যোগ হয়েছে');});
-        $('workerEntries').addEventListener('click',e=>{const b=e.target.closest('[data-delete-entry]');if(!b)return;const id=b.dataset.deleteEntry;const item=workerLedger.entries.find(x=>x.id===id);if(item&&(workerLedger.lockedDays||[]).includes(`${item.workerId}|${item.date}`)){showToast('এই দিনের হিসাব লক করা; মুছতে পারবেন না');return;}showAppConfirm('এই কাজের এন্ট্রিটি মুছে ফেলবেন?',()=>{workerLedger.entries=workerLedger.entries.filter(x=>x.id!==id);saveLedger();renderWorkerReport();showToast('এন্ট্রি মুছে গেছে');},'এন্ট্রি মুছুন');});
+        $('workerEntries').addEventListener('click',e=>{const b=e.target.closest('[data-delete-entry]');if(!b)return;const id=b.dataset.deleteEntry;const item=workerLedger.entries.find(x=>x.id===id);if(item&&(workerLedger.lockedDays||[]).includes(`${item.workerId}|${item.date}`)){showToast('এই দিনের হিসাব লক করা; মুছতে পারবেন না');return;}showAppConfirm('এই কাজের এন্ট্রিটি স্থায়ীভাবে মুছে ফেলবেন?',async()=>{try{if(typeof window.deleteInvelopeEntryCloud!=='function')throw new Error('অনলাইন সংযোগ প্রস্তুত নয়');await window.deleteInvelopeEntryCloud(id);showToast('এন্ট্রি স্থায়ীভাবে ডিলিট হয়েছে');}catch(err){showToast('ডিলিট হয়নি: '+(err.message||err));}},'এন্ট্রি মুছুন');});
         $('workerEntries').addEventListener('click',e=>{const b=e.target.closest('[data-toggle-day-lock]');if(!b)return;if(!['owner','superadmin'].includes($('appRoleSelect').value)){showToast('শুধু অ্যাডমিন ও সুপার অ্যাডমিন দিন অনুমোদন করতে পারবেন');return;}const date=b.dataset.toggleDayLock,id=selectedWorkerId(),key=`${id}|${date}`;workerLedger.lockedDays=workerLedger.lockedDays||[];const locked=workerLedger.lockedDays.includes(key);showAppConfirm(locked?'এই দিনের হিসাব আবার খুলবেন?':'এই দিনের হিসাব অনুমোদন করে লক করবেন? লক হলে শ্রমিক এডিট বা মুছতে পারবে না।',()=>{if(locked)workerLedger.lockedDays=workerLedger.lockedDays.filter(x=>x!==key);else workerLedger.lockedDays.push(key);saveLedger();renderWorkerReport();renderOwnerDashboard();showToast(locked?'দিনের হিসাব আনলক হয়েছে':'দিনের হিসাব অনুমোদিত ও লক হয়েছে');},locked?'দিন আনলক':'দিন অনুমোদন করুন');});
         $('savePaymentBtn').addEventListener('click',()=>{const w=selectedWorker(),amount=Number($('paymentAmount').value);if(!w||!Number.isFinite(amount)||amount<=0){showToast('শ্রমিক ও টাকার পরিমাণ দিন');return;}workerLedger.payments.push({id:'p'+Date.now(),workerId:w.id,date:$('paymentDate').value||todayISO(),amount,type:$('paymentType').value,note:$('paymentNote').value.trim(),createdAt:Date.now()});$('paymentAmount').value='';$('paymentNote').value='';saveLedger();renderWorkerReport();renderOwnerDashboard();showToast('টাকার হিসাব যোগ হয়েছে');});
         $('weekDate').addEventListener('change',renderWorkerReport);
@@ -1930,6 +1930,21 @@ function startLedger(user,role){
  stopLedger();const token=session, admin=role==='superAdmin', uid=user.uid;
  syncStatus('অনলাইন হিসাব লোড হচ্ছে…');
  const cols=['workers','entries','payments','dayLocks']; let loaded=new Set();
+ window.deleteInvelopeEntryCloud=async(id)=>{
+  if(token!==session||!ready)throw new Error('অনলাইন সিঙ্ক প্রস্তুত নয়; একটু পরে আবার চেষ্টা করুন');
+  const row=ledger().entries.find(x=>x.id===id);
+  if(!row)return true;
+  if(!admin&&row.workerId!=='w_'+uid)throw new Error('শুধু নিজের হিসাব ডিলিট করতে পারবেন');
+  if((ledger().lockedDays||[]).includes(row.workerId+'|'+row.date))throw new Error('এই দিনের হিসাব লক করা');
+  // Wait for Firestore to confirm deletion before changing the local screen.
+  await deleteDoc(doc(db,'entries',id));
+  const l=ledger();
+  l.entries=l.entries.filter(x=>x.id!==id);
+  persist();
+  baseline=copy(l); // Prevent the change queue from attempting a second delete.
+  refreshLedger();
+  return true;
+ };
  const receive=(name,snap)=>{
   if(token!==session)return;
   cloud[name]=snap.docs.map(d=>({id:d.id,...d.data()}));loaded.add(name);
