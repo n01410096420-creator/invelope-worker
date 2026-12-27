@@ -1,4 +1,4 @@
-const CACHE = "invelope-shell-v15";
+const CACHE = "invelope-shell-v16";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./watermark-logo.png"];
 
 self.addEventListener("install", event => {
@@ -23,17 +23,19 @@ self.addEventListener("fetch", event => {
   if (isAppPage) {
     event.respondWith((async () => {
       const cached = await caches.match("./index.html");
-      try {
-        const fresh = await fetch(request, {cache:"no-cache"});
+      const update = fetch(request, {cache:"no-cache"}).then(fresh => {
         if (fresh && fresh.ok) {
           const copy = fresh.clone();
           event.waitUntil(caches.open(CACHE).then(cache => cache.put("./index.html", copy)));
         }
         return fresh;
-      } catch (error) {
-        if (cached) return cached;
-        throw error;
+      });
+      // Serve the installed app shell immediately; refresh it in the background.
+      if (cached) {
+        event.waitUntil(update.catch(() => {}));
+        return cached;
       }
+      return update;
     })());
     return;
   }
