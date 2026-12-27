@@ -36,24 +36,24 @@
             position: relative;
             isolation: isolate;
         }
-        /* Fixed, subtle watermark stays centered while each module is scrolled. */
-        body::before {
+        /* Fixed watermark is layered inside main, above the page background but behind cards and text. */
+        header, main { position: relative; z-index: 1; }
+        main { isolation: isolate; }
+        main::before {
             content: "";
             position: fixed;
             inset: 0;
-            z-index: 0;
+            z-index: -1;
             pointer-events: none;
-            background-attachment: fixed;
-            background: url("./watermark-logo.png") center center / min(72vw, 420px) auto no-repeat;
-            opacity: .24;
+            background: url("./watermark-logo.png") center center / min(82vw, 460px) auto no-repeat;
+            opacity: .42;
         }
         @media (max-width: 640px) {
-            body::before { background-size: min(78vw, 420px) auto; }
+            main::before { background-size: min(88vw, 440px) auto; }
         }
-        header, main { position: relative; z-index: 1; }
         .app-brand-logo { display:block; width:54px; height:54px; padding:5px; box-sizing:border-box; object-fit:contain; flex:0 0 54px; border-radius:13px; background:#fff; border:1px solid rgba(255,255,255,.75); box-shadow:0 2px 8px rgba(15,23,42,.18); }
         @media (max-width: 420px) { .app-brand-logo { width:48px; height:48px; flex-basis:48px; padding:4px; } }
-        .bg-white { background-color: rgba(255,255,255,.84) !important; }
+        .bg-white { background-color: rgba(255,255,255,.70) !important; }
         /* Hide scrollbar for Chrome, Safari and Opera */
         .no-scrollbar::-webkit-scrollbar {
             display: none;
