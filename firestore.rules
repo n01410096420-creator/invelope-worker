@@ -189,8 +189,12 @@ service cloud.firestore {
           && !request.resource.data.diff(resource.data).affectedKeys()
                .hasAny(['workerUid', 'locked', 'createdAt']));
 
+      // A worker may delete only their own unlocked entry. Use the active
+      // user account as the identity check here so a stale/missing worker
+      // profile lookup cannot block deletion of that worker's own record.
       allow delete: if isAdmin()
-        || (isWorker()
+        || (isActiveUser()
+          && get(userPath(request.auth.uid)).data.role == 'worker'
           && resource.data.workerUid == request.auth.uid
           && entryNotLocked(resource.data)
           && dayIsOpen(request.auth.uid, resource.data.date));
