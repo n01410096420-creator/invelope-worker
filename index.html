@@ -2020,8 +2020,14 @@ function startLedger(user,role){
      if(name==='payments'&&!admin)continue;
      const ref=doc(db,name,id), data={...row,workerUid:target};delete data.id;delete data.workerId;
      if(name==='entries'){
-      if(!prev.has(id)){if(admin)continue;data.locked=false;data.createdAt=serverTimestamp();}
-      else {delete data.createdAt;delete data.locked;delete data.workerUid;}
+      if(!prev.has(id)){
+       data.locked=false;
+       data.createdAt=serverTimestamp();
+      } else {
+       delete data.createdAt;
+       delete data.locked;
+       delete data.workerUid;
+      }
      }
      await setDoc(ref,data,{merge:true});
     }
@@ -2037,14 +2043,7 @@ function startLedger(user,role){
  }
 }
 window.addEventListener('invelope-auth-ready',e=>startLedger(auth.currentUser,e.detail.role));
-// Avoid presenting unsupported cloud operations as successful.
-document.addEventListener('click',e=>{
- const b=e.target.closest('[data-delete-entry], #saveWorkBtn');if(!b||!ready)return;
- const u=window.invelopeSignedInUser;
- if(b.id==='saveWorkBtn'&&u?.role==='superAdmin'&&selectedWorker()?.authUid){
-  e.preventDefault();e.stopImmediatePropagation();showToast('এই পরিবর্তনটি বর্তমান Firebase নিয়মে অনলাইনে অনুমোদিত নয়।');
- }
-},true);
+// Super Admin work entries are permitted and synchronized by the queue below.
 
 /* Restore the saved Firebase session immediately; redirect-result handling runs in parallel so it cannot delay the first auth-state callback. Persistence is set only when the user signs in. */
 getRedirectResult(auth).catch(e=>console.warn('Redirect result',e));
