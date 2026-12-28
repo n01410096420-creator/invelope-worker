@@ -181,12 +181,23 @@ service cloud.firestore {
       allow get, list: if isAdmin()
         || (isWorker() && resource.data.workerUid == request.auth.uid);
 
-      allow create: if isWorker()
-        && request.resource.data.workerUid == request.auth.uid
-        && request.resource.data.locked == false
-        && request.resource.data.date is string
-        && dayIsOpen(request.auth.uid, request.resource.data.date)
-        && request.resource.data.createdAt == request.time;
+      // Super Admin may create an entry for any worker, including when
+      // the administrator is entering work on the worker's behalf.
+      allow create: if (
+          isAdmin()
+          && request.resource.data.workerUid is string
+          && request.resource.data.locked == false
+          && request.resource.data.date is string
+          && dayIsOpen(request.resource.data.workerUid, request.resource.data.date)
+          && request.resource.data.createdAt == request.time
+        ) || (
+          isWorker()
+          && request.resource.data.workerUid == request.auth.uid
+          && request.resource.data.locked == false
+          && request.resource.data.date is string
+          && dayIsOpen(request.auth.uid, request.resource.data.date)
+          && request.resource.data.createdAt == request.time
+        );
 
       allow update: if isAdmin()
         || (isWorker()
