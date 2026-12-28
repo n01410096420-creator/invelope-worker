@@ -1,6 +1,4 @@
-
-
-name: Build Invelope Android APK
+name: Build Invelope Android APKs
 
 on:
   workflow_dispatch:
@@ -10,6 +8,18 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mode: admin
+            app_id: com.invelope.workerledger.admin
+            app_name: ইনভেলাপস সুপার অ্যাডমিন
+            artifact_name: Invelope-Super-Admin-APK
+          - mode: worker
+            app_id: com.invelope.workerledger
+            app_name: ইনভেলাপস শ্রমিক লেজার
+            artifact_name: Invelope-Worker-APK
 
     steps:
       - name: Checkout
@@ -27,6 +37,10 @@ jobs:
           java-version: '21'
 
       - name: Create Capacitor project
+        env:
+          APP_MODE: ${{ matrix.mode }}
+          APP_ID: ${{ matrix.app_id }}
+          APP_NAME: ${{ matrix.app_name }}
         run: |
           cat > package.json <<'EOF'
           {
@@ -45,10 +59,10 @@ jobs:
 
           npm install
 
-          cat > capacitor.config.json <<'EOF'
+          cat > capacitor.config.json <<EOF
           {
-            "appId": "com.invelope.workerledger",
-            "appName": "ইনভেলাপস শ্রমিক লেজার",
+            "appId": "${APP_ID}",
+            "appName": "${APP_NAME}",
             "webDir": "www",
             "server": {
               "androidScheme": "https"
@@ -57,13 +71,15 @@ jobs:
           EOF
 
           mkdir -p www
-          cp index.html www/
-          cp manifest.webmanifest www/
+          cp index.html www/index.html
+          cp "${APP_MODE}.webmanifest" www/
           cp sw.js www/
           cp icon-192.png www/
           cp icon-512.png www/
           cp app-logo.png www/
           cp watermark-logo.png www/
+
+          node -e "const fs=require('fs');const p='www/index.html';let h=fs.readFileSync(p,'utf8');h=h.replace('</head>', '<script>window.INVELOPE_APP_MODE='+JSON.stringify(process.env.APP_MODE)+';</script></head>');fs.writeFileSync(p,h);"
 
           npx cap add android
           npx cap sync android
@@ -77,5 +93,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Invelope-Worker-APK
+          name: ${{ matrix.artifact_name }}
           path: android/app/build/outputs/apk/debug/app-debug.apk
