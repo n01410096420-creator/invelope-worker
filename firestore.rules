@@ -105,8 +105,20 @@ service cloud.firestore {
         && request.resource.data.refCode is string
         && validWorkerClaim(request.resource.data.refCode);
 
-      // Worker cannot change role, status, refCode, or account identity.
-      allow update: if isAdmin();
+      // Worker may edit only their own personal profile fields.
+      // Reference ID, role, status, Gmail and account identity stay protected.
+      allow update: if isAdmin()
+        || (signedIn()
+          && request.auth.uid == uid
+          && resource.data.role == 'worker'
+          && resource.data.status == 'active'
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.email == resource.data.email
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.status == resource.data.status
+          && request.resource.data.refCode == resource.data.refCode
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['profileName', 'profileMobile', 'profileAddress', 'profileUpdatedAt']));
       allow delete: if isAdmin();
     }
 
