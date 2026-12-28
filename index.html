@@ -1685,17 +1685,19 @@
         function ensureLocalWorkerProfile() {
             const u=window.invelopeSignedInUser;
             if(!u || u.role!=='worker') return;
-            const name=($('profileName').value||u.workerName||u.displayName||'').trim();
-            if(!name) return;
+            const profileName=($('profileName').value||'').trim();
+            const refName=(u.workerName||'').trim();
+            if(!refName) return;
             let w=workerLedger.workers.find(x=>x.authUid===u.uid);
             if(!w) {
-                const refName=(u.workerName||name).trim().toLocaleLowerCase();
-                const matches=workerLedger.workers.filter(x=>!x.authUid && x.name.trim().toLocaleLowerCase()===refName);
+                const key=refName.toLocaleLowerCase();
+                const matches=workerLedger.workers.filter(x=>!x.authUid && x.name.trim().toLocaleLowerCase()===key);
                 if(matches.length===1) w=matches[0];
-                else {w={id:'w_'+u.uid,name};workerLedger.workers.push(w);}
+                else {w={id:'w_'+u.uid,name:refName};workerLedger.workers.push(w);}
                 w.authUid=u.uid;
             }
-            w.name=name;
+            // Keep the Super Admin's original Reference ID name unchanged.
+            w.name=refName;
             saveLedger();
             renderWorkerSelect();
             $('workerSelect').value=w.id;
@@ -1777,10 +1779,26 @@
             $('profileMobile').value=profile.mobile||'';
             $('profileAddress').value=profile.address||'';
         } catch(e) {}
-        $('saveProfileBtn').addEventListener('click',()=>{
+        $('saveProfileBtn').addEventListener('click',async()=>{
             const profile={name:$('profileName').value.trim(),mobile:$('profileMobile').value.trim(),address:$('profileAddress').value.trim()};
             if(!profile.name){showToast('নাম লিখুন');return;}
-            try { const uid=window.invelopeSignedInUser?.uid; localStorage.setItem(uid?profileKey+'_'+uid:profileKey,JSON.stringify(profile)); applyRoleView();showToast('প্রোফাইল সেভ হয়েছে'); } catch(e) { showToast('প্রোফাইল সেভ হয়নি। ব্রাউজারের স্টোরেজ পরীক্ষা করুন।'); }
+            const uid=window.invelopeSignedInUser?.uid;
+            const btn=$('saveProfileBtn');btn.disabled=true;
+            try {
+                if(uid && window.invelopeSignedInUser?.role==='worker') {
+                    await updateDoc(doc(db,'users',uid),{
+                        profileName:profile.name,
+                        profileMobile:profile.mobile,
+                        profileAddress:profile.address,
+                        profileUpdatedAt:serverTimestamp()
+                    });
+                }
+                localStorage.setItem(uid?profileKey+'_'+uid:profileKey,JSON.stringify(profile));
+                applyRoleView();
+                showToast('প্রোফাইল সেভ হয়েছে');
+            } catch(e) {
+                showToast('প্রোফাইল অনলাইনে সেভ হয়নি: '+(e.message||'সংযোগ বা অনুমতি পরীক্ষা করুন'));
+            } finally {btn.disabled=false;}
         });
         // Compress each worker profile photo before saving it in local browser storage.
         const workerPhotoPlaceholder=$('workerPhotoPreview').src;$('workerPhotoPreview').dataset.placeholder=workerPhotoPlaceholder;
@@ -1892,7 +1910,7 @@ function expose(user,role,profile={}){
  const roleSelect=$('appRoleSelect');if(roleSelect){roleSelect.value=admin?'superadmin':'worker';roleSelect.disabled=true;roleSelect.closest('section')?.classList.add('hidden');roleSelect.dispatchEvent(new Event('change'));}
  try {
     const p=JSON.parse(localStorage.getItem('envelopeWorkerProfile_v1_'+user.uid)||'{}');
-    $('profileName').value=p.name||profile.name||profile.displayName||user.displayName||'';
+    $('profileName').value=profile.profileName||p.name||profile.displayName||user.displayName||'';
     $('profileMobile').value=p.mobile||'';
     $('profileAddress').value=p.address||'';
     $('appRoleSelect').dispatchEvent(new Event('change'));
