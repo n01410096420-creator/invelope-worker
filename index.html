@@ -1883,7 +1883,7 @@
         const originalRenderWorkerSelect = renderWorkerSelect;
         renderWorkerSelect = function(){originalRenderWorkerSelect();syncWeeklyWorkerOptions();};
         syncWeeklyWorkerOptions();
-        showModule('rate');
+        try{const savedModule=localStorage.getItem('invelope_last_module_v1');showModule(savedModule&&document.querySelector(`[data-module="${savedModule}"]`)?savedModule:'rate');}catch(e){showModule('rate');}
 
     </script>
 
