@@ -28,6 +28,9 @@
 
     </script>
     <style>
+        /* Prevent Android browser/PWA pull-to-refresh; keep normal page scrolling. */
+        html, body { overscroll-behavior-y: none; }
+        body { overscroll-behavior: none; }
         body {
             font-family: 'Noto Sans Bengali', sans-serif;
             background-color: #f3f4f6;
