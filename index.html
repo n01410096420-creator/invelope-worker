@@ -1913,9 +1913,9 @@ function expose(user,role,profile={}){
  const roleSelect=$('appRoleSelect');if(roleSelect){roleSelect.value=admin?'superadmin':'worker';roleSelect.disabled=true;roleSelect.closest('section')?.classList.add('hidden');roleSelect.dispatchEvent(new Event('change'));}
  try {
     const p=JSON.parse(localStorage.getItem('envelopeWorkerProfile_v1_'+user.uid)||'{}');
-    $('profileName').value=profile.profileName||p.name||profile.displayName||user.displayName||'';
-    $('profileMobile').value=profile.profileMobile||p.mobile||'';
-    $('profileAddress').value=profile.profileAddress||p.address||'';
+    $('profileName').value=p.name||profile.profileName||profile.displayName||user.displayName||'';
+    $('profileMobile').value=p.mobile||profile.profileMobile||'';
+    $('profileAddress').value=p.address||profile.profileAddress||'';
     $('appRoleSelect').dispatchEvent(new Event('change'));
   } catch(e) { console.warn('Profile restore failed',e); }
   const profileSection=document.querySelector('[data-module=profile]'); if(profileSection){accountBar.classList.add('in-profile');profileSection.appendChild(accountBar);}
