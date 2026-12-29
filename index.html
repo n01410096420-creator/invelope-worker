@@ -100,7 +100,7 @@
 <meta name="theme-color" content="#111827">
 <style>.auth-spinner{width:32px;height:32px;border:3px solid #ffffff55;border-top-color:white;border-radius:50%;animation:authSpin .8s linear infinite}@keyframes authSpin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.auth-spinner{animation:none}}</style></head>
 <body class="min-h-screen flex flex-col pb-12">
-<div id="authLoading" role="status" style="position:fixed;inset:0;z-index:10001;display:flex;align-items:center;justify-content:center;background:#111827;color:#e5e7eb;font:14px sans-serif;font-weight:700;pointer-events:none" aria-label="হিসাব যাচাই হচ্ছে">হিসাব যাচাই হচ্ছে…</div>
+<div id="authLoading" role="status" aria-label="হিসাব যাচাই হচ্ছে" style="display:none!important"></div>
 <section id="authGate" hidden aria-label="Google লগইন">
   <div class="auth-card">
     <h1>ইনভেলাপস শ্রমিক লেজার</h1>
@@ -1620,10 +1620,14 @@
             $('saveWorkBtn').disabled=!q.rate || !Number.isFinite(q.qty) || q.qty<=0 || !selectedWorkerId();
             $('saveWorkBtn').classList.toggle('opacity-50',$('saveWorkBtn').disabled);
         }
+        const selectedWorkerKey='invelope_selected_worker_v1';
         function renderWorkerSelect() {
             const sel=$('workerSelect'), old=sel.value;
+            let saved='';
+            try{saved=localStorage.getItem(selectedWorkerKey)||'';}catch(e){}
+            const preferred=workerLedger.workers.some(w=>w.id===old)?old:(workerLedger.workers.some(w=>w.id===saved)?saved:'');
             sel.innerHTML=workerLedger.workers.length ? workerLedger.workers.map(w=>`<option value="${w.id}">${escapeHTML(w.name)}</option>`).join('') : '<option value="">আগে শ্রমিক যোগ করুন</option>';
-            if(workerLedger.workers.some(w=>w.id===old)) sel.value=old;
+            if(preferred) sel.value=preferred;
             $('profileWorkerSelect').innerHTML=workerLedger.workers.length?workerLedger.workers.map(w=>`<option value="${w.id}">${escapeHTML(w.name)}</option>`).join(''):'<option value="">আগে শ্রমিক যোগ করুন</option>';
             $('profileWorkerSelect').value=sel.value;
             $('roleWorkerSelect').innerHTML=workerLedger.workers.length?workerLedger.workers.map(w=>`<option value="${w.id}">${escapeHTML(w.name)}</option>`).join(''):'<option value="">আগে শ্রমিক যোগ করুন</option>'; if(workerLedger.workers.some(w=>w.id===sel.value)) $('roleWorkerSelect').value=sel.value;
@@ -1736,7 +1740,7 @@
         $('addWorkerBtn').addEventListener('click',()=>{if(!['owner','superadmin'].includes($('appRoleSelect').value)){showToast('শুধু অ্যাডমিন ও সুপার অ্যাডমিন শ্রমিক যোগ করতে পারবেন');return;}const name=$('workerNameInput').value.trim(); if(!name){showToast('শ্রমিকের নাম লিখুন');return;} const w={id:'w'+Date.now()+Math.random().toString(16).slice(2,6),name}; workerLedger.workers.push(w); $('workerNameInput').value=''; saveLedger(); renderWorkerSelect(); $('workerSelect').value=w.id; renderWorkerReport(); updateWorkWage(); renderOwnerDashboard(); showToast('শ্রমিক যোগ হয়েছে');});
         $('workerNameInput').addEventListener('keydown',e=>{if(e.key==='Enter') $('addWorkerBtn').click();});
         $('superAdminDeleteWorkerBtn')?.addEventListener('click',()=> $('deleteWorkerBtn').click());
-        $('workerSelect').addEventListener('change',()=>{renderWorkerSelect(); renderWorkerReport();});
+        $('workerSelect').addEventListener('change',()=>{try{localStorage.setItem(selectedWorkerKey,$('workerSelect').value);}catch(e){}renderWorkerSelect();renderWorkerReport();});
         $('deleteWorkerBtn').addEventListener('click',()=>{if(!['owner','superadmin'].includes($('appRoleSelect').value)){showToast('শুধু অ্যাডমিন ও সুপার অ্যাডমিন শ্রমিক বাদ দিতে পারবেন');return;}const w=selectedWorker(); if(!w)return; showAppConfirm(`${w.name}-এর সব কাজ ও টাকা লেনদেনের হিসাব মুছে যাবে। নিশ্চিত?`,()=>{workerLedger.workers=workerLedger.workers.filter(x=>x.id!==w.id);workerLedger.entries=workerLedger.entries.filter(x=>x.workerId!==w.id);workerLedger.payments=workerLedger.payments.filter(x=>x.workerId!==w.id);saveLedger();renderWorkerSelect();renderOwnerDashboard();showToast('শ্রমিকের হিসাব মুছে গেছে');},'শ্রমিক বাদ দিন');});
         $('workCategory').addEventListener('change',populateWorkChoices); $('workSize').addEventListener('change',populateWorkStyles); $('workStyle').addEventListener('change',updateWorkWage); $('workQty').addEventListener('input',updateWorkWage); $('workExtraRate').addEventListener('input',updateWorkWage); $('workerSelect').addEventListener('change',updateWorkWage);
         $('saveWorkBtn').addEventListener('click',()=>{const w=selectedWorker(),q=currentWorkQuote(); if(!w||!q.rate||q.qty<=0){showToast('শ্রমিক, সঠিক পরিমাণ ও রেট নির্বাচন করুন');return;} const date=normalizeLedgerDate($('workDate').value)||todayISO(); if((workerLedger.lockedDays||[]).includes(`${w.id}|${date}`)){showToast('এই দিনের হিসাব মহাজন লক করেছেন; নতুন কাজ যোগ করা যাবে না');return;} const category=q.cat.name, size=q.row.size, style=q.cat.columns[q.xi]; const existing=workerLedger.entries.find(x=>x.workerId===w.id&&x.date===date&&x.category===category&&x.size===size&&x.style===style&&Number(x.rate)===Number(q.rate)&&Number(x.extraRate||0)===q.extraRate); if(existing){existing.qty=toNumber(existing.qty)+q.qty;existing.wage=toNumber(existing.wage)+q.wage;existing.createdAt=Date.now();}else{workerLedger.entries.push({id:'e'+Date.now()+Math.random().toString(16).slice(2,6),workerId:w.id,date,category,size,style,qty:q.qty,rate:q.rate,extraRate:q.extraRate,wage:q.wage,note:'',createdAt:Date.now()});} $('workExtraRate').value='0';saveLedger();renderWorkerReport();renderOwnerDashboard();showToast(existing?'একই দিনের একই মালের পরিমাণ ও মজুরি যোগ হয়েছে':'কাজের হিসাব যোগ হয়েছে');});
