@@ -1841,7 +1841,7 @@
             item.qty=parsed;item.date=date;item.extraRate=extraRate;delete item.extraQty;item.wage=(Number(item.rate)+extraRate)*parsed;
             item.createdAt=Date.now();saveLedger();renderWorkerReport();renderOwnerDashboard();showToast('কাজের এন্ট্রি আপডেট হয়েছে');
         });
-        // Tap a daily date to open the phone's native date picker.
+        // Tap a daily date to open a visible, reliable date editor on Android/WebView.
         (()=>{
             const host=$('workerEntries');
             host.addEventListener('click',e=>{
@@ -1852,22 +1852,25 @@
                 const dayItems=workerLedger.entries.filter(x=>x.workerId===workerId&&String(x.date)===String(oldDate));
                 if(!dayItems.length)return;
                 if((workerLedger.lockedDays||[]).includes(`${workerId}|${oldDate}`)){showToast('এই দিনের হিসাব লক করা; তারিখ বদলানো যাবে না');return;}
-                const picker=document.createElement('input');
-                picker.type='date';picker.value=oldDate;
-                picker.style.cssText='position:fixed;left:50%;top:50%;width:2px;height:2px;opacity:0;z-index:100000';
-                document.body.appendChild(picker);
-                const cleanup=()=>picker.remove();
-                picker.addEventListener('change',()=>{
-                    const nextDate=picker.value;cleanup();
-                    if(!nextDate||nextDate===oldDate)return;
+                const overlay=document.createElement('div');
+                overlay.className='fixed inset-0 z-[100000] flex items-center justify-center bg-black/50 p-4';
+                overlay.innerHTML=`<div class="w-full max-w-sm rounded-2xl bg-white p-4 shadow-2xl"><h3 class="text-base font-extrabold text-slate-800 mb-2">কাজের তারিখ পরিবর্তন</h3><p class="text-xs text-slate-600 mb-3">${dayItems.length}টি কাজের বর্তমান তারিখ: ${escapeHTML(oldDate)}</p><label class="block text-xs font-bold text-slate-700 mb-1" for="invelopeNewDayDate">নতুন তারিখ</label><input id="invelopeNewDayDate" type="date" value="${escapeHTML(oldDate)}" class="block w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-base"><div class="flex gap-2 mt-4"><button type="button" data-date-cancel class="flex-1 rounded-xl border border-slate-300 px-3 py-2 font-bold text-slate-700">বাতিল</button><button type="button" data-date-save class="flex-1 rounded-xl bg-emerald-700 px-3 py-2 font-bold text-white">তারিখ সেভ করুন</button></div></div>`;
+                document.body.appendChild(overlay);
+                const field=overlay.querySelector('#invelopeNewDayDate');
+                overlay.querySelector('[data-date-cancel]').addEventListener('click',()=>overlay.remove());
+                overlay.addEventListener('click',ev=>{if(ev.target===overlay)overlay.remove();});
+                overlay.querySelector('[data-date-save]').addEventListener('click',()=>{
+                    const nextDate=field.value;
+                    if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(nextDate)){showToast('সঠিক তারিখ নির্বাচন করুন');return;}
+                    if(nextDate===oldDate){overlay.remove();return;}
                     if((workerLedger.lockedDays||[]).includes(`${workerId}|${nextDate}`)){showToast('নতুন তারিখটি লক করা; অন্য তারিখ দিন');return;}
+                    overlay.remove();
                     showAppConfirm(`${oldDate} তারিখের ${dayItems.length}টি কাজ ${nextDate} তারিখে পরিবর্তন করবেন?`,()=>{
                         dayItems.forEach(x=>{x.date=nextDate;});
                         saveLedger();renderWorkerReport();renderOwnerDashboard();showToast('কাজের তারিখ পরিবর্তন হয়েছে');
                     },'তারিখ পরিবর্তন নিশ্চিত করুন');
-                },{once:true});
-                // Keep the native date picker mounted until the user selects or cancels a date.
-                if(typeof picker.showPicker==='function'){try{picker.showPicker();}catch(_){picker.click();}}else picker.click();
+                });
+                field.focus();
             });
         })();
 
