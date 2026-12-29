@@ -100,7 +100,7 @@
 <meta name="theme-color" content="#111827">
 <style>.auth-spinner{width:32px;height:32px;border:3px solid #ffffff55;border-top-color:white;border-radius:50%;animation:authSpin .8s linear infinite}@keyframes authSpin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.auth-spinner{animation:none}}</style></head>
 <body class="min-h-screen flex flex-col pb-12">
-<div id="authLoading" role="status" style="position:fixed;top:8px;right:8px;z-index:10001;padding:5px 9px;border-radius:8px;background:transparent;color:#64748b;font:11px sans-serif;pointer-events:none" aria-label="লোড হচ্ছে">লোড হচ্ছে…</div>
+<div id="authLoading" role="status" style="position:fixed;inset:0;z-index:10001;display:flex;align-items:center;justify-content:center;background:#111827;color:#e5e7eb;font:14px sans-serif;font-weight:700;pointer-events:none" aria-label="হিসাব যাচাই হচ্ছে">হিসাব যাচাই হচ্ছে…</div>
 <section id="authGate" hidden aria-label="Google লগইন">
   <div class="auth-card">
     <h1>ইনভেলাপস শ্রমিক লেজার</h1>
@@ -971,7 +971,7 @@
             // Convert digits only after adding thousands separators.
             // toBn() validates numeric input and rejects comma-formatted values,
             // which previously turned totals such as 1,513 into a dash.
-            return parts.join('.').replace(/\\d/g, d => bnDigits[Number(d)]);
+            return parts.join('.').replace(/\d/g, d => bnDigits[Number(d)]);
         }
 
         // DOM Elements
@@ -1747,8 +1747,8 @@
         $('exportWorkerBtn').addEventListener('click',()=>{const w=selectedWorker();if(!w){showToast('আগে শ্রমিক নির্বাচন করুন');return;}const rows=[['তারিখ','মালের ধরন','সাইজ','কাজের ধরন','পরিমাণ (হাজার)','রেট','অতিরিক্ত রেট','মজুরি','বিবরণ'],...workerEntriesFor(w.id).map(x=>[x.date,x.category,x.size,x.style,x.qty,x.rate,x.extraRate||0,x.wage,x.note||'']),[],['তারিখ','লেনদেন','টাকা','বিবরণ'],...workerPaymentsFor(w.id).map(x=>[x.date,x.type==='advance'?'অগ্রিম':'পরিশোধ',x.amount,x.note])];const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`${w.name}_শ্রমিকের_হিসাব.csv`;a.click();URL.revokeObjectURL(url);});
         const workDateKey='invelope_work_date_v1';
         try{$('workDate').value=localStorage.getItem(workDateKey)||todayISO();}catch(e){$('workDate').value=todayISO();}
-        $('workDate').addEventListener('change',()=>{const v=$('workDate').value;if(/^\\d{4}-\\d{2}-\\d{2}$/.test(v)){try{localStorage.setItem(workDateKey,v);}catch(e){}renderWorkerReport();}});
-        $('workDate').addEventListener('input',()=>{const v=$('workDate').value;if(/^\\d{4}-\\d{2}-\\d{2}$/.test(v)){try{localStorage.setItem(workDateKey,v);}catch(e){}}});
+        $('workDate').addEventListener('change',()=>{const v=normalizeLedgerDate($('workDate').value);if(v){$('workDate').value=v;try{localStorage.setItem(workDateKey,v);}catch(e){}renderWorkerReport();}});
+        $('workDate').addEventListener('input',()=>{const v=normalizeLedgerDate($('workDate').value);if(v){try{localStorage.setItem(workDateKey,v);}catch(e){}}});
         $('paymentDate').value=todayISO(); $('weekDate').value=todayISO(); populateWorkCategories(); renderWorkerSelect(); applyRoleView();
 
         // Bootstrap App
@@ -1866,12 +1866,12 @@
                 overlay.addEventListener('click',ev=>{if(ev.target===overlay)overlay.remove();});
                 overlay.querySelector('[data-date-save]').addEventListener('click',()=>{
                     const nextDate=field.value;
-                    if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(nextDate)){showToast('সঠিক তারিখ নির্বাচন করুন');return;}
-                    if(nextDate===oldDate){overlay.remove();return;}
-                    if((workerLedger.lockedDays||[]).includes(`${workerId}|${nextDate}`)){showToast('নতুন তারিখটি লক করা; অন্য তারিখ দিন');return;}
+                    const normalizedNextDate=normalizeLedgerDate(nextDate);if(!normalizedNextDate){showToast('সঠিক তারিখ নির্বাচন করুন');return;}
+                    if(normalizedNextDate===oldDate){overlay.remove();return;}
+                    if((workerLedger.lockedDays||[]).includes(`${workerId}|${normalizedNextDate}`)){showToast('নতুন তারিখটি লক করা; অন্য তারিখ দিন');return;}
                     overlay.remove();
-                    showAppConfirm(`${oldDate} তারিখের ${dayItems.length}টি কাজ ${nextDate} তারিখে পরিবর্তন করবেন?`,()=>{
-                        dayItems.forEach(x=>{x.date=nextDate;});
+                    showAppConfirm(`${oldDate} তারিখের ${dayItems.length}টি কাজ ${normalizedNextDate} তারিখে পরিবর্তন করবেন?`,()=>{
+                        dayItems.forEach(x=>{x.date=normalizedNextDate;});
                         saveLedger();renderWorkerReport();renderOwnerDashboard();showToast('কাজের তারিখ পরিবর্তন হয়েছে');
                     },'তারিখ পরিবর্তন নিশ্চিত করুন');
                 });
@@ -1918,9 +1918,11 @@ function expose(user,role,profile={}){
  const roleSelect=$('appRoleSelect');if(roleSelect){roleSelect.value=admin?'superadmin':'worker';roleSelect.disabled=true;roleSelect.closest('section')?.classList.add('hidden');roleSelect.dispatchEvent(new Event('change'));}
  try {
     const p=JSON.parse(localStorage.getItem('envelopeWorkerProfile_v1_'+user.uid)||'{}');
-    $('profileName').value=p.name||profile.profileName||profile.displayName||user.displayName||'';
-    $('profileMobile').value=p.mobile||profile.profileMobile||'';
-    $('profileAddress').value=p.address||profile.profileAddress||'';
+    const legacy=JSON.parse(localStorage.getItem('envelopeWorkerProfile_v1')||'{}');
+    $('profileName').value=p.name||profile.profileName||legacy.name||profile.displayName||user.displayName||'';
+    $('profileMobile').value=p.mobile||profile.profileMobile||legacy.mobile||'';
+    $('profileAddress').value=p.address||profile.profileAddress||legacy.address||'';
+    if(!p.name&&(legacy.name||legacy.mobile||legacy.address))localStorage.setItem('envelopeWorkerProfile_v1_'+user.uid,JSON.stringify({name:$('profileName').value,mobile:$('profileMobile').value,address:$('profileAddress').value}));
     $('appRoleSelect').dispatchEvent(new Event('change'));
   } catch(e) { console.warn('Profile restore failed',e); }
   const profileSection=document.querySelector('[data-module=profile]'); if(profileSection){accountBar.classList.add('in-profile');profileSection.appendChild(accountBar);}
@@ -1940,7 +1942,7 @@ $('claimReferenceBtn').addEventListener('click',async()=>{if(!currentUser)return
 
 // Ledger synchronization. Cloud documents are authoritative after sign-in.
 let stops=[], ready=false, baseline=null, cloud={}, pending=Promise.resolve(), session=0;
-try { if('scrollRestoration' in history) history.scrollRestoration='manual'; window.addEventListener('pagehide',()=>sessionStorage.setItem('invelope_scroll_y_v1',String(window.scrollY))); } catch(e) {}
+try { if('scrollRestoration' in history) history.scrollRestoration='manual'; const rememberPosition=()=>{sessionStorage.setItem('invelope_scroll_y_v1',String(window.scrollY));const active=document.querySelector('[data-module]:not(.hidden)');if(active)localStorage.setItem('invelope_last_module_v1',active.dataset.module);}; window.addEventListener('pagehide',rememberPosition);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')rememberPosition();}); } catch(e) {}
 const copy=x=>JSON.parse(JSON.stringify(x));
 const status=document.createElement('div'); status.id='ledgerSyncStatus'; status.style.cssText='padding:8px;font-size:12px;text-align:center;background:#fff7ed;color:#9a3412';
 function syncStatus(t){status.textContent=t; const host=document.getElementById('appShell'); const normal=t==='অনলাইন সিঙ্ক চালু আছে'||t==='অনলাইন সিঙ্ক সম্পন্ন'||t==='অনলাইন হিসাব লোড হচ্ছে…'; status.hidden=normal; status.style.display=normal?'none':''; if(host&&!status.isConnected)host.prepend(status);}
