@@ -100,7 +100,7 @@
 <meta name="theme-color" content="#111827">
 <style>.auth-spinner{width:32px;height:32px;border:3px solid #ffffff55;border-top-color:white;border-radius:50%;animation:authSpin .8s linear infinite}@keyframes authSpin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.auth-spinner{animation:none}}</style></head>
 <body class="min-h-screen flex flex-col pb-12">
-<div id="authLoading" role="status" style="position:fixed;inset:0;z-index:10001;display:grid;place-content:center;justify-items:center;gap:12px;background-color:#f3f4f6;background-image:linear-gradient(rgba(243,244,246,.50),rgba(243,244,246,.50)),url(./watermark-logo.png);background-position:center,center;background-size:cover,min(82vw,460px) auto;background-repeat:no-repeat;color:#0f172a;font:16px sans-serif" aria-label="লোড হচ্ছে"><span style="font-size:13px;font-weight:700">অ্যাপ খুলছে…</span></div>
+<div id="authLoading" role="status" style="position:fixed;inset:0;z-index:10001;display:grid;place-content:center;justify-items:center;gap:12px;background-color:#f3f4f6;background-image:none;color:#0f172a;font:16px sans-serif" aria-label="লোড হচ্ছে"><span style="font-size:13px;font-weight:700">অ্যাপ খুলছে…</span></div>
 <section id="authGate" hidden aria-label="Google লগইন">
   <div class="auth-card">
     <h1>ইনভেলাপস শ্রমিক লেজার</h1>
@@ -1785,7 +1785,7 @@
             const uid=window.invelopeSignedInUser?.uid;
             const btn=$('saveProfileBtn');btn.disabled=true;
             try {
-                if(uid && window.invelopeSignedInUser?.role==='worker') {
+                if(uid) {
                     await updateDoc(doc(db,'users',uid),{
                         profileName:profile.name,
                         profileMobile:profile.mobile,
@@ -1911,8 +1911,8 @@ function expose(user,role,profile={}){
  try {
     const p=JSON.parse(localStorage.getItem('envelopeWorkerProfile_v1_'+user.uid)||'{}');
     $('profileName').value=profile.profileName||p.name||profile.displayName||user.displayName||'';
-    $('profileMobile').value=p.mobile||'';
-    $('profileAddress').value=p.address||'';
+    $('profileMobile').value=profile.profileMobile||p.mobile||'';
+    $('profileAddress').value=profile.profileAddress||p.address||'';
     $('appRoleSelect').dispatchEvent(new Event('change'));
   } catch(e) { console.warn('Profile restore failed',e); }
   const profileSection=document.querySelector('[data-module=profile]'); if(profileSection){accountBar.classList.add('in-profile');profileSection.appendChild(accountBar);}
@@ -2093,7 +2093,7 @@ function loadAccountProfile(){
  if(profileLoaded || !shell || shell.hidden || !u?.uid)return;
  profileLoaded=true;
  try{const p=JSON.parse(localStorage.getItem('envelopeWorkerProfile_v1_'+u.uid)||'{}');
- $('profileName').value=p.name||''; $('profileMobile').value=p.mobile||''; $('profileAddress').value=p.address||'';
+ if(!$('profileName').value) $('profileName').value=p.name||''; if(!$('profileMobile').value) $('profileMobile').value=p.mobile||''; if(!$('profileAddress').value) $('profileAddress').value=p.address||'';
  }catch(e){}
 }
 const profileShell=$('appShell');
