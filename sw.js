@@ -1,4 +1,4 @@
-const CACHE = "invelope-shell-v27";
+const CACHE = "invelope-shell-v28";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./watermark-logo.png"];
 
 self.addEventListener("install", event => {
